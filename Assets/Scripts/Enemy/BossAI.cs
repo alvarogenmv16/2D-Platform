@@ -55,7 +55,13 @@ public class BossAI : MonoBehaviour
 
     [Header("Attacks")]
     [SerializeField] private float attackCooldown = 1f;
-    [SerializeField] private float spikeSpacing = 3f;
+    // Spike attack, same pattern as the Warden's portals: a few spikes
+    // centred under the player, opening outwards one ring at a time. Kept
+    // wide apart so a knockback from one spike can't throw the player
+    // straight into the next.
+    [SerializeField, Min(1)] private int spikeCount = 3;
+    [SerializeField] private float spikeSpacing = 6f;
+    [SerializeField] private float spikeStagger = 0.15f; // delay between each ring (centre first)
 
     [Header("Sound")]
     [SerializeField] private SfxPlayer sfxPlayer;
@@ -234,15 +240,41 @@ public class BossAI : MonoBehaviour
     {
         if (spikeHazardPrefab == null || arena == null) return;
 
-        float width = arena.RightBoundX - arena.LeftBoundX;
-        int count = Mathf.Max(2, Mathf.RoundToInt(width / spikeSpacing));
+        StartCoroutine(SpikeRings());
+    }
 
-        for (int i = 0; i < count; i++)
+    private IEnumerator SpikeRings()
+    {
+        int perSide = (spikeCount - 1) / 2;
+        bool extraRight = (spikeCount - 1) % 2 == 1; // even count: one more to the right
+        int rightSide = perSide + (extraRight ? 1 : 0);
+
+        // Centred under the player, but shifted inwards near a wall so the
+        // whole pattern still fits inside the arena.
+        float centreX = player != null ? player.position.x : transform.position.x;
+        float minX = arena.LeftBoundX + perSide * spikeSpacing;
+        float maxX = arena.RightBoundX - rightSide * spikeSpacing;
+        centreX = minX <= maxX ? Mathf.Clamp(centreX, minX, maxX) : (arena.LeftBoundX + arena.RightBoundX) * 0.5f;
+
+        for (int ring = 0; ring <= rightSide; ring++)
         {
-            float t = count == 1 ? 0.5f : i / (float)(count - 1);
-            float x = Mathf.Lerp(arena.LeftBoundX, arena.RightBoundX, t);
-            Instantiate(spikeHazardPrefab, new Vector2(x, arena.FloorY), Quaternion.identity);
+            if (ring == 0)
+            {
+                SpawnSpike(centreX);
+            }
+            else
+            {
+                if (ring <= perSide) SpawnSpike(centreX - ring * spikeSpacing);
+                SpawnSpike(centreX + ring * spikeSpacing);
+            }
+
+            if (spikeStagger > 0f) yield return new WaitForSeconds(spikeStagger);
         }
+    }
+
+    private void SpawnSpike(float x)
+    {
+        Instantiate(spikeHazardPrefab, new Vector2(x, arena.FloorY), Quaternion.identity);
     }
 
     private Vector2 PickRandomFlightPoint()
