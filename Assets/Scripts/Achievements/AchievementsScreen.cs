@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 // The achievements screen (AchievementsScene): the completion bar under the
 // title and a grid with one card per achievement in Resources/Achievements
-// (7 per row, the same order as the sprite sheet).
+// (6 per row, the same order as the sprite sheet).
 //   - Unlocked: its card (the entry's icon) with its description below.
 //   - Locked: a blank card with a "?" and nothing else - no picture, name
 //     or description, so it gives no clue about how to get it.
@@ -26,7 +26,7 @@ public class AchievementsScreen : MonoBehaviour
     [SerializeField] private float gridTop = 330f;       // from the top of the screen
     [SerializeField] private float gridBottom = 160f;    // from the bottom (clear of the Back button)
     [SerializeField] private float gridWidth = 1760f;
-    [SerializeField] private int columns = 7;
+    [SerializeField] private int columns = 6;
     [SerializeField] private float columnGap = 20f;
     [SerializeField] private float rowGap = 14f;
     [SerializeField] private float descriptionHeight = 40f;

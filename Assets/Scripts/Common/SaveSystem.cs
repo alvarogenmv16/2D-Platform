@@ -121,6 +121,7 @@ public static class SaveSystem
         }
 
         RunStats.Save();
+        AchievementTracker.GameSaved();
 
         // From now on, dying brings the player back to this save point.
         PlatformCheckpoint.Clear();
@@ -148,6 +149,7 @@ public static class SaveSystem
     {
         ResetRun();
         RunStats.StartNewRun();
+        AchievementTracker.RunStarted(false);
         SceneManager.LoadScene(firstScene);
     }
 
@@ -168,6 +170,7 @@ public static class SaveSystem
 
         ResetRun();
         RunStats.Load();
+        AchievementTracker.RunContinued(false);
         SoulScore.Import(data.souls, data.collectedSouls);
         GameProgress.Import(data.progressFlags);
         LevelState.Import(data.levelState);

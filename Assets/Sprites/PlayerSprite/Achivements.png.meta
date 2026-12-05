@@ -177,9 +177,9 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 20
-        y: 679
-        width: 206
-        height: 239
+        y: 800
+        width: 207
+        height: 230
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -198,10 +198,10 @@ TextureImporter:
       name: Achievement_YouDied
       rect:
         serializedVersion: 2
-        x: 242
-        y: 679
+        x: 245
+        y: 800
         width: 202
-        height: 239
+        height: 230
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -220,10 +220,10 @@ TextureImporter:
       name: Achievement_TheCakeIsALie
       rect:
         serializedVersion: 2
-        x: 460
-        y: 679
+        x: 470
+        y: 800
         width: 198
-        height: 239
+        height: 230
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -242,10 +242,10 @@ TextureImporter:
       name: Achievement_HereWeGoAgain
       rect:
         serializedVersion: 2
-        x: 674
-        y: 679
-        width: 195
-        height: 239
+        x: 694
+        y: 800
+        width: 196
+        height: 230
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -264,10 +264,10 @@ TextureImporter:
       name: Achievement_GottaGoFast
       rect:
         serializedVersion: 2
-        x: 886
-        y: 679
-        width: 201
-        height: 239
+        x: 914
+        y: 800
+        width: 202
+        height: 230
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -286,10 +286,10 @@ TextureImporter:
       name: Achievement_PraiseTheSun
       rect:
         serializedVersion: 2
-        x: 1104
-        y: 679
-        width: 198
-        height: 239
+        x: 1139
+        y: 800
+        width: 199
+        height: 230
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -308,10 +308,10 @@ TextureImporter:
       name: Achievement_NoRussian
       rect:
         serializedVersion: 2
-        x: 1319
-        y: 679
-        width: 199
-        height: 239
+        x: 23
+        y: 542
+        width: 200
+        height: 230
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -330,10 +330,10 @@ TextureImporter:
       name: Achievement_DangerousToGoAlone
       rect:
         serializedVersion: 2
-        x: 20
-        y: 397
-        width: 206
-        height: 256
+        x: 243
+        y: 536
+        width: 207
+        height: 242
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -352,10 +352,10 @@ TextureImporter:
       name: Achievement_AreYouNotEntertained
       rect:
         serializedVersion: 2
-        x: 243
-        y: 397
-        width: 201
-        height: 256
+        x: 468
+        y: 537
+        width: 202
+        height: 241
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -374,10 +374,10 @@ TextureImporter:
       name: Achievement_MyPrecious
       rect:
         serializedVersion: 2
-        x: 460
-        y: 397
+        x: 693
+        y: 536
         width: 198
-        height: 256
+        height: 242
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -396,10 +396,10 @@ TextureImporter:
       name: Achievement_TheForceIsStrong
       rect:
         serializedVersion: 2
-        x: 675
-        y: 397
-        width: 194
-        height: 256
+        x: 917
+        y: 536
+        width: 196
+        height: 242
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -418,10 +418,10 @@ TextureImporter:
       name: Achievement_YouShallNotPass
       rect:
         serializedVersion: 2
-        x: 886
-        y: 397
-        width: 201
-        height: 256
+        x: 1137
+        y: 536
+        width: 203
+        height: 242
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -440,10 +440,10 @@ TextureImporter:
       name: Achievement_FinishHim
       rect:
         serializedVersion: 2
-        x: 1104
-        y: 397
+        x: 24
+        y: 278
         width: 198
-        height: 256
+        height: 242
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -462,10 +462,10 @@ TextureImporter:
       name: Achievement_Perfect
       rect:
         serializedVersion: 2
-        x: 1319
-        y: 397
-        width: 199
-        height: 256
+        x: 246
+        y: 278
+        width: 200
+        height: 242
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -484,10 +484,10 @@ TextureImporter:
       name: Achievement_NextLevel
       rect:
         serializedVersion: 2
-        x: 20
-        y: 121
-        width: 206
-        height: 252
+        x: 466
+        y: 281
+        width: 207
+        height: 236
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -506,10 +506,10 @@ TextureImporter:
       name: Achievement_GottaCatchEmAll
       rect:
         serializedVersion: 2
-        x: 242
-        y: 121
+        x: 691
+        y: 281
         width: 202
-        height: 251
+        height: 236
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -528,10 +528,10 @@ TextureImporter:
       name: Achievement_ThankYouForPlaying
       rect:
         serializedVersion: 2
-        x: 460
-        y: 121
+        x: 916
+        y: 281
         width: 198
-        height: 252
+        height: 236
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -550,10 +550,10 @@ TextureImporter:
       name: Achievement_WildEnemyAppeared
       rect:
         serializedVersion: 2
-        x: 675
-        y: 121
-        width: 194
-        height: 252
+        x: 1140
+        y: 281
+        width: 196
+        height: 236
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -572,10 +572,10 @@ TextureImporter:
       name: Achievement_MammaMia
       rect:
         serializedVersion: 2
-        x: 886
-        y: 121
-        width: 201
-        height: 251
+        x: 22
+        y: 23
+        width: 202
+        height: 236
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -594,10 +594,10 @@ TextureImporter:
       name: Achievement_Over9000
       rect:
         serializedVersion: 2
-        x: 1104
-        y: 121
-        width: 198
-        height: 252
+        x: 247
+        y: 23
+        width: 199
+        height: 236
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -616,10 +616,10 @@ TextureImporter:
       name: Achievement_BackInTheFight
       rect:
         serializedVersion: 2
-        x: 1319
-        y: 121
-        width: 199
-        height: 251
+        x: 469
+        y: 23
+        width: 200
+        height: 236
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -630,6 +630,72 @@ TextureImporter:
       bones: []
       spriteID: 8a9798351a92e8a17e582ab3b66c4036
       internalID: -7392338933464028169
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Achievement_RoundTwo
+      rect:
+        serializedVersion: 2
+        x: 689
+        y: 23
+        width: 207
+        height: 237
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d540e7889e6c475f97230549fce4d4d2
+      internalID: -2258100037126464850
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Achievement_AgainstAllOdds
+      rect:
+        serializedVersion: 2
+        x: 914
+        y: 23
+        width: 202
+        height: 236
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 03201ed191084252a97031e93ad24f48
+      internalID: 3144090810907951695
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Achievement_RipAndTear
+      rect:
+        serializedVersion: 2
+        x: 1139
+        y: 23
+        width: 199
+        height: 236
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 785a6e5b068e4818a9ecc3e4249844ff
+      internalID: 2502227857604581184
       vertices: []
       indices:
       edges: []
@@ -669,6 +735,9 @@ TextureImporter:
       Achievement_MammaMia: -3161601458095514294
       Achievement_Over9000: 584607821601049509
       Achievement_BackInTheFight: -7392338933464028169
+      Achievement_RoundTwo: -2258100037126464850
+      Achievement_AgainstAllOdds: 3144090810907951695
+      Achievement_RipAndTear: 2502227857604581184
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
