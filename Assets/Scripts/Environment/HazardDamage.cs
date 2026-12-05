@@ -19,6 +19,9 @@ public class HazardDamage : MonoBehaviour, IHazard
     {
         if (!other.TryGetComponent(out PlayerHealth playerHealth)) return;
 
+        // Already on the way back to safe ground: one hit per bump-back.
+        if (other.TryGetComponent(out PlayerRespawnPoint respawning) && respawning.IsRespawning) return;
+
         // Approximate hit source as the closest point on the hazard to the
         // player, so knockback (driven by OnDamaged) pushes away from
         // wherever on the hazard shape was actually touched.

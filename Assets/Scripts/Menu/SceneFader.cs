@@ -263,6 +263,7 @@ public class SceneFader : MonoBehaviour
     public static void FlashAndTeleport(PlayerRespawnPoint respawnPoint)
     {
         if (instance == null || respawnPoint == null) return;
+        if (respawnPoint.IsRespawning) return; // one bump-back at a time
 
         instance.StartCoroutine(instance.FlashSequence(respawnPoint));
     }

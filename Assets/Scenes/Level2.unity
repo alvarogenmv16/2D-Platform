@@ -184,11 +184,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2483848795109453365, guid: 9a7ccb5448a144e6850dde666a303db1, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 104.5
+      value: 153.47
       objectReference: {fileID: 0}
     - target: {fileID: 2483848795109453365, guid: 9a7ccb5448a144e6850dde666a303db1, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -41.19
+      value: -39.96
       objectReference: {fileID: 0}
     - target: {fileID: 2483848795109453365, guid: 9a7ccb5448a144e6850dde666a303db1, type: 3}
       propertyPath: m_LocalPosition.z
@@ -1946,7 +1946,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2125617759637615342, guid: 864fbbe3ac0a1ad4ab85979a09fba319, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -78.58208
+      value: -84.61
       objectReference: {fileID: 0}
     - target: {fileID: 2125617759637615342, guid: 864fbbe3ac0a1ad4ab85979a09fba319, type: 3}
       propertyPath: m_LocalPosition.y
@@ -28892,6 +28892,101 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1960623852}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &1938274651
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 7301845520193846101, guid: 19e6c6b4e2ad4490a7c8a5557b57e117, type: 3}
+      propertyPath: m_Name
+      value: PlatformCheckpoint1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7301845520193846102, guid: 19e6c6b4e2ad4490a7c8a5557b57e117, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 184.19
+      objectReference: {fileID: 0}
+    - target: {fileID: 7301845520193846102, guid: 19e6c6b4e2ad4490a7c8a5557b57e117, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -39.9
+      objectReference: {fileID: 0}
+    - target: {fileID: 7301845520193846102, guid: 19e6c6b4e2ad4490a7c8a5557b57e117, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7301845520193846104, guid: 19e6c6b4e2ad4490a7c8a5557b57e117, type: 3}
+      propertyPath: order
+      value: 1
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 19e6c6b4e2ad4490a7c8a5557b57e117, type: 3}
+--- !u!1001 &1938274652
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 7301845520193846101, guid: 19e6c6b4e2ad4490a7c8a5557b57e117, type: 3}
+      propertyPath: m_Name
+      value: PlatformCheckpoint2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7301845520193846102, guid: 19e6c6b4e2ad4490a7c8a5557b57e117, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 181.59
+      objectReference: {fileID: 0}
+    - target: {fileID: 7301845520193846102, guid: 19e6c6b4e2ad4490a7c8a5557b57e117, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -9.79
+      objectReference: {fileID: 0}
+    - target: {fileID: 7301845520193846102, guid: 19e6c6b4e2ad4490a7c8a5557b57e117, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7301845520193846104, guid: 19e6c6b4e2ad4490a7c8a5557b57e117, type: 3}
+      propertyPath: order
+      value: 2
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 19e6c6b4e2ad4490a7c8a5557b57e117, type: 3}
+--- !u!1001 &1938274653
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 5402918836104726201, guid: e8003c9fc773448aa1f85982939b4f9e, type: 3}
+      propertyPath: m_Name
+      value: PlatformCheckpointZoneEnd
+      objectReference: {fileID: 0}
+    - target: {fileID: 5402918836104726202, guid: e8003c9fc773448aa1f85982939b4f9e, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 197.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 5402918836104726202, guid: e8003c9fc773448aa1f85982939b4f9e, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 9.42
+      objectReference: {fileID: 0}
+    - target: {fileID: 5402918836104726202, guid: e8003c9fc773448aa1f85982939b4f9e, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: e8003c9fc773448aa1f85982939b4f9e, type: 3}
 --- !u!1 &1960623851
 GameObject:
   m_ObjectHideFlags: 0
@@ -29421,3 +29516,6 @@ SceneRoots:
   - {fileID: 1753840726}
   - {fileID: 61126824}
   - {fileID: 850952808}
+  - {fileID: 1938274651}
+  - {fileID: 1938274652}
+  - {fileID: 1938274653}

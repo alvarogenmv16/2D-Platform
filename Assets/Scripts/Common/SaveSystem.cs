@@ -122,6 +122,9 @@ public static class SaveSystem
 
         RunStats.Save();
 
+        // From now on, dying brings the player back to this save point.
+        PlatformCheckpoint.Clear();
+
         respawnScene = data.scene;
         respawnPointId = data.savePointId;
         respawnHasPosition = true;
@@ -199,6 +202,7 @@ public static class SaveSystem
         SoulScore.ResetAll();
         GameProgress.ResetAll();
         LevelState.Clear();
+        PlatformCheckpoint.Clear();
         pending = null;
         respawnScene = null;
         respawnPointId = null;

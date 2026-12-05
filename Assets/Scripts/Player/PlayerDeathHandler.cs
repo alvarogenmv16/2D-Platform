@@ -142,23 +142,30 @@ public class PlayerDeathHandler : MonoBehaviour
 
         // Back to the last save point of this run (it may be in another
         // scene); before the first save, to the start of this scene.
+        // A platforming checkpoint lit in this scene beats the save point:
+        // it's always more recent (resting at a save point clears it).
         string sceneToLoad = SceneManager.GetActiveScene().name;
         string savePointId = null;
-        if (SaveSystem.TryGetRespawnPoint(out string savedScene, out string savedId))
+        bool atCheckpoint = PlatformCheckpoint.TryGetActive(out Vector3 checkpoint);
+        if (!atCheckpoint && SaveSystem.TryGetRespawnPoint(out string savedScene, out string savedId))
         {
             sceneToLoad = savedScene;
             savePointId = savedId;
         }
 
-        StartCoroutine(ReloadAndRevive(sceneToLoad, savePointId));
+        StartCoroutine(ReloadAndRevive(sceneToLoad, savePointId, atCheckpoint, checkpoint));
     }
 
-    private IEnumerator ReloadAndRevive(string sceneName, string savePointId)
+    private IEnumerator ReloadAndRevive(string sceneName, string savePointId, bool atCheckpoint, Vector3 checkpoint)
     {
         SceneManager.LoadScene(sceneName);
         yield return null; // let the new scene run Awake/Start first (same as SceneFader)
 
-        if (!string.IsNullOrEmpty(savePointId) && SaveSystem.TryGetRespawnPosition(savePointId, out Vector3 spawn))
+        if (atCheckpoint)
+        {
+            transform.position = checkpoint;
+        }
+        else if (!string.IsNullOrEmpty(savePointId) && SaveSystem.TryGetRespawnPosition(savePointId, out Vector3 spawn))
         {
             transform.position = spawn;
         }
