@@ -72,9 +72,14 @@ public class EnemyHealth : MonoBehaviour
     // it can't be farmed for heal power either.
     public bool IsDead => isDead;
 
+    // Set from code while an enemy is out of the fight for a moment (the
+    // Eye's ascension in Phase 2): hits are ignored, and PlayerAttackHitbox
+    // doesn't give heal power for them either.
+    public bool Invulnerable { get; set; }
+
     public void TakeDamage(float amount, Vector2 hitSourcePosition)
     {
-        if (isDead) return;
+        if (isDead || Invulnerable) return;
 
         currentHealth -= amount;
         Debug.Log($"Enemy took {amount} damage. Current health: {currentHealth}/{maxHealth}");

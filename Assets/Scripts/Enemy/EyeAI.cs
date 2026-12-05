@@ -93,6 +93,29 @@ public class EyeAI : MonoBehaviour
     [SerializeField] private float raySpeed = 4f; // how fast each segment slides across the room
     [SerializeField] private float rayInterval = 5f; // pause between wall attacks — tune by eye against how long a wave takes to cross
 
+    [Header("Phase 2 - ascension")]
+    // Every ascendEvery seconds the Eye rises to the top of the room, out of
+    // reach and protected by a purple aura (EyeShieldAura) - hits do nothing -
+    // for ascendDuration seconds: the player can only survive, on the
+    // platforms, while the crystal walls come more often and faster. Then it
+    // comes back down and can be hit again.
+    [SerializeField] private bool useAscension = true;
+    [SerializeField] private float firstAscendDelay = 15f; // from the start of Phase 2
+    [SerializeField] private float ascendEvery = 15f;      // from the end of one ascension to the next
+    [SerializeField] private float ascendDuration = 10f;
+    [SerializeField] private float ascendSpeed = 6f;
+    // Where it hovers: this far below Phase2CeilingY, drifting side to side.
+    [SerializeField] private float ascendHeightBelowCeiling = 1f;
+    [SerializeField] private float ascendDriftSpeed = 2.5f;
+    [SerializeField] private float ascendRayInterval = 3f;
+    [SerializeField] private float ascendRaySpeedMultiplier = 1.25f;
+    [Header("Phase 2 - ascension aura")]
+    [SerializeField] private Color auraColor = new Color(0.72f, 0.3f, 1f);
+    [SerializeField] private float auraSize = 1.5f;       // aura diameter vs the Eye's sprite
+    [SerializeField] private float auraLightIntensity = 1.4f;
+    [SerializeField] private Material auraMaterial;        // Sprite-Unlit-Default, so it glows in the dark
+    [SerializeField] private AudioClip ascendSound;
+
     [Header("Sound")]
     [SerializeField] private SfxPlayer sfxPlayer;
     [SerializeField] private AudioClip summonSound;
@@ -104,6 +127,8 @@ public class EyeAI : MonoBehaviour
 
     private bool hasEnteredPhase2 = false;
     private bool phase2FloorReached = false;
+    private bool isAscended = false;
+    private EyeShieldAura shieldAura;
     private FlyingEnemyMovement movement;
 
     // =========================
@@ -268,6 +293,9 @@ public class EyeAI : MonoBehaviour
     {
         AchievementTracker.BossDefeated(AchievementTracker.Eye);
         StopAllCoroutines();
+        isAscended = false;
+        if (health != null) health.Invulnerable = false;
+        if (shieldAura != null) shieldAura.HideNow();
     }
 
     // Fires on every hit (EnemyHealth.OnHealthChanged), not just the one that
@@ -311,6 +339,7 @@ public class EyeAI : MonoBehaviour
 
         SetPhase2PlatformsActive(true);
         StartCoroutine(Phase2CrystalRayLoop());
+        if (useAscension) StartCoroutine(Phase2AscensionLoop());
     }
 
     private void HandlePlayerReachedPhase2Floor()
@@ -325,19 +354,92 @@ public class EyeAI : MonoBehaviour
     {
         while (currentState == EyeState.Phase2)
         {
+            // The ascension moves it on its own meanwhile.
+            if (isAscended)
+            {
+                yield return new WaitForFixedUpdate();
+                continue;
+            }
+
             Vector2 target = PickPhase2WanderTarget();
 
             bool arrived = false;
-            while (currentState == EyeState.Phase2 && !arrived)
+            while (currentState == EyeState.Phase2 && !arrived && !isAscended)
             {
                 arrived = movement.MoveTowards(target, phase2WanderSpeed);
                 yield return new WaitForFixedUpdate();
             }
 
             if (currentState != EyeState.Phase2) yield break;
+            if (isAscended) continue;
 
             yield return new WaitForSeconds(Random.Range(phase2MinWanderPause, phase2MaxWanderPause));
         }
+    }
+
+    // =========================
+    // PHASE 2 - ASCENSION
+    // =========================
+
+    private IEnumerator Phase2AscensionLoop()
+    {
+        float wait = firstAscendDelay;
+
+        while (currentState == EyeState.Phase2)
+        {
+            yield return new WaitForSeconds(wait);
+            if (currentState != EyeState.Phase2) yield break;
+
+            yield return StartCoroutine(Ascension());
+            wait = ascendEvery;
+        }
+    }
+
+    private IEnumerator Ascension()
+    {
+        isAscended = true;
+        if (health != null) health.Invulnerable = true;
+        SetShield(true);
+        sfxPlayer?.Play(ascendSound);
+
+        float hoverY = arena.Phase2CeilingY - ascendHeightBelowCeiling;
+        float leftX = arena.Phase2LeftBoundX + phase2WanderMarginX;
+        float rightX = arena.Phase2RightBoundX - phase2WanderMarginX;
+
+        // Straight up first.
+        Vector2 top = new Vector2(Mathf.Clamp(transform.position.x, leftX, rightX), hoverY);
+        while (currentState == EyeState.Phase2 && !movement.MoveTowards(top, ascendSpeed))
+        {
+            yield return new WaitForFixedUpdate();
+        }
+
+        // Hovers side to side along the top until the time is up.
+        float endTime = Time.time + ascendDuration;
+        bool goingRight = Random.value < 0.5f;
+        while (currentState == EyeState.Phase2 && Time.time < endTime)
+        {
+            Vector2 side = new Vector2(goingRight ? rightX : leftX, hoverY);
+            if (movement.MoveTowards(side, ascendDriftSpeed)) goingRight = !goingRight;
+            yield return new WaitForFixedUpdate();
+        }
+
+        // Back within reach: the normal wander picks it up from here.
+        isAscended = false;
+        if (health != null) health.Invulnerable = false;
+        SetShield(false);
+    }
+
+    private void SetShield(bool on)
+    {
+        if (shieldAura == null && on && visualsRenderer != null)
+        {
+            shieldAura = gameObject.AddComponent<EyeShieldAura>();
+            shieldAura.Init(visualsRenderer, auraMaterial, auraColor, auraSize, auraLightIntensity);
+        }
+
+        if (shieldAura == null) return;
+        if (on) shieldAura.Show();
+        else shieldAura.Hide();
     }
 
     private Vector2 PickPhase2WanderTarget()
@@ -372,7 +474,13 @@ public class EyeAI : MonoBehaviour
     {
         while (currentState == EyeState.Phase2)
         {
-            yield return new WaitForSeconds(rayInterval);
+            // Re-read every frame: an ascension starting mid-wait shortens it.
+            float waited = 0f;
+            while (currentState == EyeState.Phase2 && waited < (isAscended ? ascendRayInterval : rayInterval))
+            {
+                waited += Time.deltaTime;
+                yield return null;
+            }
 
             if (currentState != EyeState.Phase2) yield break;
 
@@ -386,6 +494,8 @@ public class EyeAI : MonoBehaviour
     // spot to run to) — never both axes on the same wall, and which spawn
     // point is left as the gap is picked fresh each time, so the safe spot
     // is never in a predictable place.
+    private float CurrentRaySpeed => isAscended ? raySpeed * ascendRaySpeedMultiplier : raySpeed;
+
     private void SpawnCrystalWall()
     {
         bool blockHeights = Random.Range(0, 2) == 0;
@@ -416,7 +526,7 @@ public class EyeAI : MonoBehaviour
             if (horizontalSpawnPoints[i] == null) continue;
 
             GameObject rayObject = Instantiate(horizontalRayPrefab, horizontalSpawnPoints[i].position, rotation);
-            rayObject.GetComponent<EyeCrystalRay>()?.Launch(Vector2.right, raySpeed, arena.Phase2RightBoundX);
+            rayObject.GetComponent<EyeCrystalRay>()?.Launch(Vector2.right, CurrentRaySpeed, arena.Phase2RightBoundX);
         }
     }
 
@@ -436,7 +546,7 @@ public class EyeAI : MonoBehaviour
             if (verticalSpawnPoints[i] == null) continue;
 
             GameObject rayObject = Instantiate(verticalRayPrefab, verticalSpawnPoints[i].position, rotation);
-            rayObject.GetComponent<EyeCrystalRay>()?.Launch(Vector2.up, raySpeed, arena.Phase2CeilingY);
+            rayObject.GetComponent<EyeCrystalRay>()?.Launch(Vector2.up, CurrentRaySpeed, arena.Phase2CeilingY);
         }
     }
 

@@ -2906,7 +2906,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8130852524224455234, guid: 41f4f5157e46e304a9badf34942fa298, type: 3}
       propertyPath: maxHealth
-      value: 40
+      value: 50
       objectReference: {fileID: 0}
     - target: {fileID: 8133231677275394959, guid: 41f4f5157e46e304a9badf34942fa298, type: 3}
       propertyPath: arena
@@ -19919,7 +19919,7 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: -19.795483, y: 0}
+  m_Offset: {x: -19.795483, y: 0.83}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0, y: 0}
@@ -19929,7 +19929,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 28.450584, y: 1}
+  m_Size: {x: 28.450584, y: 1.2}
   m_EdgeRadius: 0
 --- !u!4 &1530766707
 Transform:
