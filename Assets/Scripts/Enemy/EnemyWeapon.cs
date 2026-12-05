@@ -18,6 +18,9 @@ public class EnemyWeapon : MonoBehaviour
 
     public Vector2 AttackPointPosition => transform.position;
 
+    // Set from code (a boss's New Game+ frenzy).
+    public float Damage { get => damage; set => damage = value; }
+
     // =========================
     // FUNCTIONS
     // =========================

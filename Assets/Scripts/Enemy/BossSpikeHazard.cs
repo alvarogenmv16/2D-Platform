@@ -129,6 +129,9 @@ public class BossSpikeHazard : MonoBehaviour
     // FUNCTIONS
     // =========================
 
+    // BossAI's New Game+ frenzy: harder-hitting spikes.
+    public void SetDamage(float value) => damage = value;
+
     // Called via an Animation Event on the Erupt frame of this prefab's own clip.
     public void OnSpikeErupt()
     {

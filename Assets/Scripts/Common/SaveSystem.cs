@@ -45,6 +45,8 @@ public static class SaveSystem
         public string[] progressFlags;
         // Puzzle progress inside levels (LevelState): keys, chalices, walls.
         public string[] levelState;
+        // A New Game+ run (Continue keeps it New Game+).
+        public bool newGamePlus;
     }
 
     private static string FilePath => Path.Combine(Application.persistentDataPath, "save.json");
@@ -111,6 +113,7 @@ public static class SaveSystem
             collectedSouls = SoulScore.ExportCollected(),
             progressFlags = GameProgress.Export(),
             levelState = LevelState.CommitAndExport(),
+            newGamePlus = CurrentRun == RunKind.NewGamePlus,
             hasPosition = true,
             x = spawnPosition.x,
             y = spawnPosition.y,
@@ -184,9 +187,9 @@ public static class SaveSystem
         if (data == null || string.IsNullOrEmpty(data.scene)) return false;
 
         ResetRun();
-        CurrentRun = RunKind.Story;
+        CurrentRun = data.newGamePlus ? RunKind.NewGamePlus : RunKind.Story;
         RunStats.Load();
-        AchievementTracker.RunContinued(false);
+        AchievementTracker.RunContinued(data.newGamePlus);
         SoulScore.Import(data.souls, data.collectedSouls);
         GameProgress.Import(data.progressFlags);
         LevelState.Import(data.levelState);

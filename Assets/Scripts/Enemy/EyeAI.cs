@@ -107,6 +107,23 @@ public class EyeAI : MonoBehaviour
     [SerializeField] private float safeGlowLight = 4f;
     [SerializeField] private float safeGlowRadius = 2.5f;
 
+    [Header("New Game+ frenzy")]
+    // New Game+ only: each phase turns frantic halfway through its own share
+    // of health (frenzyPhaseFraction of the way): with phase 2 at 50%, phase
+    // 1 at 75% of the total and phase 2 at 25%.
+    [SerializeField, Range(0.05f, 0.95f)] private float frenzyPhaseFraction = 0.5f;
+    [SerializeField] private float frenzyWanderSpeed = 18f;
+    [SerializeField] private float frenzyMinWanderPause = 1f;
+    [SerializeField] private float frenzyMaxWanderPause = 3f;
+    [SerializeField] private float frenzyRockDamage = 2f;
+    [SerializeField] private float frenzyPhase2WanderSpeed = 10f;
+    [SerializeField] private float frenzyAscendEvery = 8f;
+    [SerializeField] private float frenzyBurstDamage = 2f;
+
+    private bool phase1Frenzy;
+    private bool phase2Frenzy;
+    private float rockDamage = -1f; // < 0 = the rock prefab's own damage
+
     [Header("Phase 2 - crystal burst (looks)")]
     // Level 2's crystal spikes (eye_extras 1 > eye_spikes0), animated in code
     // by EyeBurstCrystal - purely visual, the damage is Burst()'s check.
@@ -165,6 +182,7 @@ public class EyeAI : MonoBehaviour
     // waiting for it forever.
     private void Awake()
     {
+        NewGamePlus.ApplyHealth(health);
         if (health != null)
         {
             health.OnHealthChanged.AddListener(HandleHealthChanged);
@@ -298,6 +316,7 @@ public class EyeAI : MonoBehaviour
         if (portal != null)
         {
             portal.SetFloorY(arena.FloorY);
+            if (rockDamage >= 0f) portal.SetRockDamage(rockDamage);
         }
     }
 
@@ -320,13 +339,45 @@ public class EyeAI : MonoBehaviour
     // crosses the threshold — hasEnteredPhase2 keeps this a one-shot switch.
     private void HandleHealthChanged(float currentHealth, float maxHealth)
     {
+        if (NewGamePlus.IsActive) CheckFrenzy(currentHealth, maxHealth);
+
         if (hasEnteredPhase2) return;
         if (currentState != EyeState.Phase1) return;
         if (currentHealth > maxHealth * phase2HealthThreshold) return;
 
         hasEnteredPhase2 = true;
+        // Phase 1's frenzy ends with it; phase 2 has its own, further down.
+        if (!phase2Frenzy && health != null) health.EndFrenzy();
         currentState = EyeState.TransitioningToPhase2;
         StartCoroutine(Phase2TransitionSequence());
+    }
+
+    // New Game+: frenzy halfway through each phase.
+    private void CheckFrenzy(float currentHealth, float maxHealth)
+    {
+        if (currentHealth <= 0f || maxHealth <= 0f) return;
+        float ratio = currentHealth / maxHealth;
+
+        float phase1At = 1f - (1f - phase2HealthThreshold) * frenzyPhaseFraction;
+        if (!phase1Frenzy && ratio <= phase1At)
+        {
+            phase1Frenzy = true;
+            if (health != null) health.StartFrenzy();
+            wanderSpeed = frenzyWanderSpeed;
+            minWanderPause = frenzyMinWanderPause;
+            maxWanderPause = frenzyMaxWanderPause;
+            rockDamage = frenzyRockDamage;
+        }
+
+        float phase2At = phase2HealthThreshold * (1f - frenzyPhaseFraction);
+        if (!phase2Frenzy && ratio <= phase2At)
+        {
+            phase2Frenzy = true;
+            if (health != null) health.StartFrenzy();
+            phase2WanderSpeed = frenzyPhase2WanderSpeed;
+            ascendEvery = frenzyAscendEvery;
+            burstDamage = frenzyBurstDamage;
+        }
     }
 
     private IEnumerator Phase2TransitionSequence()

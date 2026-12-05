@@ -22,6 +22,7 @@ public class EyePortal : MonoBehaviour
     [SerializeField] private AudioClip openSound;
 
     private float floorY;
+    private float rockDamage = -1f; // < 0 = the rock prefab's own damage
 
     // =========================
     // START
@@ -44,6 +45,12 @@ public class EyePortal : MonoBehaviour
         floorY = y;
     }
 
+    // Called by EyeAI in its New Game+ frenzy.
+    public void SetRockDamage(float damage)
+    {
+        rockDamage = damage;
+    }
+
     // Called via an Animation Event at the frame the portal is fully open.
     public void OnPortalRelease()
     {
@@ -54,6 +61,7 @@ public class EyePortal : MonoBehaviour
 
         if (rock != null)
         {
+            if (rockDamage >= 0f) rock.SetDamage(rockDamage);
             rock.Launch(Random.Range(minRockFallSpeed, maxRockFallSpeed), floorY);
         }
     }

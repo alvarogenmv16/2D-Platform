@@ -166,6 +166,15 @@ public class BeastAI : MonoBehaviour
     [SerializeField] private Color shadowColor = new Color(0.02f, 0.14f, 0.16f, 0.75f);
     [SerializeField] private Color shadowLockedColor = new Color(0.75f, 0.05f, 0.1f, 0.85f);
 
+    [Header("New Game+ frenzy")]
+    // New Game+ only: from frenzyHealthRatio of its health down, for the
+    // rest of the fight - faster chase (kept below the player's speed, 5,
+    // so it can still be outrun) and the damage of its attacks.
+    [SerializeField, Range(0.05f, 0.95f)] private float frenzyHealthRatio = 0.35f;
+    [SerializeField] private float frenzyChaseSpeed = 4f;
+    [SerializeField] private float frenzyBiteChargeDamage = 2f; // bite and charge share one weapon
+    [SerializeField] private float frenzyLeapDamage = 3f;
+
     [Header("Sound")]
     [SerializeField] private SfxPlayer sfxPlayer;
     [SerializeField] private AudioClip biteSound;   // plays on the snap frame
@@ -194,6 +203,7 @@ public class BeastAI : MonoBehaviour
     private Vector3 shadowBaseScale = Vector3.one;
     private WalkBob walkBob; // on Visuals, optional
     private bool phaseRoarPending;
+    private bool inFrenzy;
     private float stateTimer;
     private float biteCooldownTimer;
     private float chargeCooldownTimer;
@@ -230,6 +240,7 @@ public class BeastAI : MonoBehaviour
         // component for a moment on every hit, and no phase change may be
         // missed because of that.
         health = GetComponent<EnemyHealth>();
+        NewGamePlus.ApplyHealth(health);
         if (health != null)
         {
             health.OnHealthChanged.AddListener(OnHealthChanged);
@@ -331,6 +342,8 @@ public class BeastAI : MonoBehaviour
         if (current <= 0f || max <= 0f) return; // dying, not a new phase
 
         float ratio = current / max;
+        if (NewGamePlus.IsActive && !inFrenzy && ratio <= frenzyHealthRatio) EnterFrenzy();
+
         int phase = ratio > 2f / 3f ? 1 : ratio > 1f / 3f ? 2 : 3;
         if (phase <= currentPhase) return;
 
@@ -340,6 +353,17 @@ public class BeastAI : MonoBehaviour
         // the new music) waits for the current attack to finish.
         if (health != null) health.Invulnerable = true;
         phaseRoarPending = true;
+    }
+
+    // New Game+.
+    private void EnterFrenzy()
+    {
+        inFrenzy = true;
+        if (health != null) health.StartFrenzy();
+        chaseSpeed = frenzyChaseSpeed;
+        if (biteWeapon != null) biteWeapon.Damage = frenzyBiteChargeDamage;
+        if (chargeWeapon != null) chargeWeapon.Damage = frenzyBiteChargeDamage;
+        if (leapImpactWeapon != null) leapImpactWeapon.Damage = frenzyLeapDamage;
     }
 
     private void StartPhaseRoar()

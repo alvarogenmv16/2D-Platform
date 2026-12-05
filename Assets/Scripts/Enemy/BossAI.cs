@@ -63,11 +63,23 @@ public class BossAI : MonoBehaviour
     [SerializeField] private float spikeSpacing = 6f;
     [SerializeField] private float spikeStagger = 0.15f; // delay between each ring (centre first)
 
+    [Header("New Game+ frenzy")]
+    // New Game+ only: from frenzyHealthRatio of its health down it switches
+    // to these values for the rest of the fight.
+    [SerializeField, Range(0.05f, 0.95f)] private float frenzyHealthRatio = 0.5f;
+    [SerializeField] private float frenzyFlySpeed = 9f;
+    [SerializeField] private float frenzyLandSpeed = 7f;
+    [SerializeField] private float frenzyAttackCooldown = 1f;
+    [SerializeField] private float frenzySpikeDamage = 2f;
+
     [Header("Sound")]
     [SerializeField] private SfxPlayer sfxPlayer;
     [SerializeField] private AudioClip screamSound; // plays right as the spike windup begins
 
     private FlyingEnemyMovement movement;
+    private EnemyHealth health;
+    private bool inFrenzy;
+    private float spikeDamage = -1f; // < 0 = the spike prefab's own damage
     private Vector2 flightTarget;
     private Vector2 landingTarget;
 
@@ -78,6 +90,36 @@ public class BossAI : MonoBehaviour
     // =========================
     // START
     // =========================
+    // Health is scaled and watched from Awake (it runs even while this
+    // component is disabled, and before EnemyHealth's Start fills it up).
+    private void Awake()
+    {
+        health = GetComponent<EnemyHealth>();
+        if (NewGamePlus.IsActive && health != null)
+        {
+            NewGamePlus.ApplyHealth(health);
+            health.OnHealthChanged.AddListener(OnHealthChanged);
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (health != null) health.OnHealthChanged.RemoveListener(OnHealthChanged);
+    }
+
+    // New Game+: frenzy from frenzyHealthRatio down.
+    private void OnHealthChanged(float current, float max)
+    {
+        if (inFrenzy || current <= 0f || max <= 0f || current / max > frenzyHealthRatio) return;
+
+        inFrenzy = true;
+        health.StartFrenzy();
+        flySpeed = frenzyFlySpeed;
+        landSpeed = frenzyLandSpeed;
+        attackCooldown = frenzyAttackCooldown;
+        spikeDamage = frenzySpikeDamage;
+    }
+
     private void Start()
     {
         movement = GetComponent<FlyingEnemyMovement>();
@@ -274,7 +316,8 @@ public class BossAI : MonoBehaviour
 
     private void SpawnSpike(float x)
     {
-        Instantiate(spikeHazardPrefab, new Vector2(x, arena.FloorY), Quaternion.identity);
+        GameObject spike = Instantiate(spikeHazardPrefab, new Vector2(x, arena.FloorY), Quaternion.identity);
+        if (spikeDamage >= 0f && spike.TryGetComponent(out BossSpikeHazard hazard)) hazard.SetDamage(spikeDamage);
     }
 
     private Vector2 PickRandomFlightPoint()
