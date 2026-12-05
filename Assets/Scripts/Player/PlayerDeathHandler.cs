@@ -1,5 +1,4 @@
 using System.Collections;
-using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -159,8 +158,6 @@ public class PlayerDeathHandler : MonoBehaviour
         SceneManager.LoadScene(sceneName);
         yield return null; // let the new scene run Awake/Start first (same as SceneFader)
 
-        Vector3 from = transform.position;
-
         if (!string.IsNullOrEmpty(savePointId) && SaveSystem.TryGetRespawnPosition(savePointId, out Vector3 spawn))
         {
             transform.position = spawn;
@@ -183,8 +180,7 @@ public class PlayerDeathHandler : MonoBehaviour
         Revive();
 
         // Snap the camera to the respawn spot instead of panning there.
-        CinemachineCamera cam = FindAnyObjectByType<CinemachineCamera>();
-        if (cam != null) cam.OnTargetObjectWarped(transform, transform.position - from);
+        SceneFader.SnapCameraToPlayer(gameObject);
     }
 
     private void Revive()
