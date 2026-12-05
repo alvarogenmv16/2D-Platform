@@ -91,7 +91,6 @@ public class SceneFader : MonoBehaviour
 
         AdoptPersistentPlayer(player);
 
-        Vector3 from = player.transform.position;
         SavePoint savePoint = SavePoint.Find(savePointId);
         if (savePoint != null)
         {
@@ -105,10 +104,9 @@ public class SceneFader : MonoBehaviour
             {
                 respawnPoint.ResetSafePosition(savePoint.SpawnPosition);
             }
-
-            CinemachineCamera cam = Object.FindAnyObjectByType<CinemachineCamera>();
-            if (cam != null) cam.OnTargetObjectWarped(player.transform, player.transform.position - from);
         }
+
+        SnapCameraToPlayer(player);
 
         if (movement != null) movement.enabled = true;
 
@@ -152,6 +150,8 @@ public class SceneFader : MonoBehaviour
                     Debug.LogWarning($"SceneFader: no LevelEntryPoint with id '{entryPointId}' found in scene '{sceneName}'.");
                 }
             }
+
+            SnapCameraToPlayer(player);
         }
 
         yield return StartCoroutine(Fade(1f, 0f));
@@ -231,6 +231,22 @@ public class SceneFader : MonoBehaviour
         }
     }
 
+    // After a scene load the level's CinemachineCamera is a fresh one sitting
+    // wherever the scene saved it (usually the level start). Pointing it at
+    // the player alone would let its damping pan all the way across the
+    // level; OnTargetObjectWarped doesn't help either, since this camera
+    // never followed the player before the jump. Invalidating its previous
+    // state makes it cut straight onto the target on its next update.
+    // Call it once the player is at its final position.
+    public static void SnapCameraToPlayer(GameObject player)
+    {
+        CinemachineCamera cam = Object.FindAnyObjectByType<CinemachineCamera>();
+        if (cam == null || player == null) return;
+
+        cam.Follow = player.transform;
+        cam.PreviousStateIsValid = false;
+    }
+
     private static LevelEntryPoint FindEntryPoint(string id)
     {
         foreach (LevelEntryPoint candidate in Object.FindObjectsByType<LevelEntryPoint>(FindObjectsSortMode.None))
@@ -247,6 +263,7 @@ public class SceneFader : MonoBehaviour
     public static void FlashAndTeleport(PlayerRespawnPoint respawnPoint)
     {
         if (instance == null || respawnPoint == null) return;
+        if (respawnPoint.IsRespawning) return; // one bump-back at a time
 
         instance.StartCoroutine(instance.FlashSequence(respawnPoint));
     }

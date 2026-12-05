@@ -35,6 +35,10 @@ public class BossSpikeHazard : MonoBehaviour
     // 0.7 = 70% as wide/tall. Can be tweaked live in Play mode.
     [SerializeField, Range(0.2f, 1f)] private float shapeWidthScale = 1f;
     [SerializeField, Range(0.2f, 1f)] private float shapeHeightScale = 1f;
+    // Keeps only the central spike: any point of the shape further than this
+    // from the pivot (sideways, in local units) is pulled in to it, so the
+    // wide crystal pile at the spike's foot doesn't hurt. 0 = no limit.
+    [SerializeField, Min(0f)] private float maxHalfWidth = 0f;
 
     [Header("Sound")]
     [SerializeField] private SfxPlayer sfxPlayer;
@@ -125,6 +129,9 @@ public class BossSpikeHazard : MonoBehaviour
     // FUNCTIONS
     // =========================
 
+    // BossAI's New Game+ frenzy: harder-hitting spikes.
+    public void SetDamage(float value) => damage = value;
+
     // Called via an Animation Event on the Erupt frame of this prefab's own clip.
     public void OnSpikeErupt()
     {
@@ -139,10 +146,13 @@ public class BossSpikeHazard : MonoBehaviour
     }
 
     // Optional Animation Event: the hazard stops hurting before it's gone
-    // (e.g. the spear has sunk back and only the portal is left).
+    // (e.g. the spear has sunk back and only the portal is left, or the
+    // Level 1 spike is back to its floor marker).
     public void OnSpikeEnd()
     {
         isDangerous = false;
+        if (shapeCollider != null) shapeCollider.pathCount = 0;
+        shapeSprite = null;
     }
 
     // Rebuilds the trigger from the frame currently shown, only when the
@@ -162,7 +172,9 @@ public class BossSpikeHazard : MonoBehaviour
             sprite.GetPhysicsShape(i, shapePoints);
             for (int p = 0; p < shapePoints.Count; p++)
             {
-                shapePoints[p] = Vector2.Scale(shapePoints[p], scale);
+                Vector2 point = Vector2.Scale(shapePoints[p], scale);
+                if (maxHalfWidth > 0f) point.x = Mathf.Clamp(point.x, -maxHalfWidth, maxHalfWidth);
+                shapePoints[p] = point;
             }
             shapeCollider.SetPath(i, shapePoints);
         }

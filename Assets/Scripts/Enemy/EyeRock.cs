@@ -54,6 +54,9 @@ public class EyeRock : MonoBehaviour
     // =========================
 
     // Called by EyePortal right after instantiating this rock.
+    // EyePortal, for the Eye's New Game+ frenzy.
+    public void SetDamage(float value) => damage = value;
+
     public void Launch(float speed, float targetFloorY)
     {
         fallSpeed = speed;

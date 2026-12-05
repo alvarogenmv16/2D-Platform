@@ -1241,7 +1241,7 @@ MonoBehaviour:
   minChargeDistance: 5
   maxChargeDistance: 20
   maxChargeHeight: 3
-  chargeWindupDuration: 0.8
+  chargeWindupDuration: 0.9
   chargeSpeed: 13
   chargeOvershoot: 3
   maxChargeDuration: 2.5

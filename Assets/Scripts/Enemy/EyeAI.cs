@@ -5,7 +5,9 @@ using UnityEngine.Events;
 // Eye boss state machine. Sits Dormant until something (EyeArenaController)
 // calls Activate(). Phase 1 (portal/rock barrage, plus wandering between
 // spots in the arena) plays out in the upper room; once its floor crumbles,
-// Phase 2 (platforming + sweeping crystal ray beams, in the room below)
+// Phase 2 (in the room below: it wanders within reach, and every so often
+// rises out of reach behind a shield and runs the safe-platform crystal
+// bursts - see the Phase 2 headers below)
 // takes over as the only other attack the fight has, on purpose — each
 // phase reads as a distinct kind of danger instead of a reskin of the other.
 [RequireComponent(typeof(FlyingEnemyMovement))]
@@ -75,23 +77,75 @@ public class EyeAI : MonoBehaviour
     // reaches phase2FloorTrigger — see the comment on that class for why.
     [SerializeField] private GameObject[] phase2Platforms;
 
-    [Header("Phase 2 - crystal ray")]
-    // One horizontal segment, launched to slide rightward until it exits
-    // past the right wall.
-    [SerializeField] private GameObject horizontalRayPrefab;
-    // Hand-placed spawn points along the left wall, one per height a
-    // horizontal wave can threaten — place them yourself in the scene so you
-    // control exactly where each one sits and how much room is between them.
-    // One is skipped at random each wave as the gap.
-    [SerializeField] private Transform[] horizontalSpawnPoints;
-    // One vertical segment (its sprite pre-rotated 90 degrees on the
-    // prefab), launched to slide upward until it exits past the ceiling.
-    [SerializeField] private GameObject verticalRayPrefab;
-    // Hand-placed spawn points along the floor, one per X position a
-    // vertical wave can threaten. One is skipped at random each wave as the gap.
-    [SerializeField] private Transform[] verticalSpawnPoints;
-    [SerializeField] private float raySpeed = 4f; // how fast each segment slides across the room
-    [SerializeField] private float rayInterval = 5f; // pause between wall attacks — tune by eye against how long a wave takes to cross
+    [Header("Phase 2 - ascension")]
+    // Every ascendEvery seconds the Eye rises to the top of the room, out of
+    // reach and protected by a purple aura (EyeShieldAura) - hits do nothing.
+    // Up there it runs the safe-platform sequence (below), then comes back
+    // down and can be hit again.
+    [SerializeField] private bool useAscension = true;
+    [SerializeField] private float firstAscendDelay = 10f; // from the start of Phase 2
+    [SerializeField] private float ascendEvery = 10f;      // from the end of one ascension to the next
+    [SerializeField] private float ascendSpeed = 6f;
+    // Where it hovers: this far below Phase2CeilingY, drifting side to side.
+    [SerializeField] private float ascendHeightBelowCeiling = 1f;
+    [SerializeField] private float ascendDriftSpeed = 2.5f;
+
+    [Header("Phase 2 - safe platforms")]
+    // Each round, safePerRound of these (random, a new pair every round and
+    // every ascension) glow like the Warden's spears; after the warning the
+    // whole room bursts with crystals - from the floor and from every other
+    // platform - and the player takes one hit unless they're standing in a
+    // glowing platform's safe zone (EyeSafePlatform).
+    [SerializeField] private EyeSafePlatform[] safePlatforms;
+    [SerializeField] private int safePerRound = 2;
+    [SerializeField] private int roundsPerAscension = 5;
+    [SerializeField] private float firstWarningTime = 2.5f;  // glow -> burst, first round
+    [SerializeField] private float laterWarningTime = 2f;    // the following rounds
+    [SerializeField] private float pauseBetweenRounds = 0.6f;
+    [SerializeField] private float burstDamage = 1f;
+    [SerializeField] private Color safeGlowColor = new Color(0.6f, 1f, 0.95f); // same as the Warden's spear glow
+    [SerializeField] private float safeGlowLight = 4f;
+    [SerializeField] private float safeGlowRadius = 2.5f;
+
+    [Header("New Game+ frenzy")]
+    // New Game+ only: each phase turns frantic halfway through its own share
+    // of health (frenzyPhaseFraction of the way): with phase 2 at 50%, phase
+    // 1 at 75% of the total and phase 2 at 25%.
+    [SerializeField, Range(0.05f, 0.95f)] private float frenzyPhaseFraction = 0.5f;
+    [SerializeField] private float frenzyWanderSpeed = 18f;
+    [SerializeField] private float frenzyMinWanderPause = 1f;
+    [SerializeField] private float frenzyMaxWanderPause = 3f;
+    [SerializeField] private float frenzyRockDamage = 2f;
+    [SerializeField] private float frenzyPhase2WanderSpeed = 10f;
+    [SerializeField] private float frenzyAscendEvery = 8f;
+    [SerializeField] private float frenzyBurstDamage = 2f;
+
+    private bool phase1Frenzy;
+    private bool phase2Frenzy;
+    private float rockDamage = -1f; // < 0 = the rock prefab's own damage
+
+    [Header("Phase 2 - crystal burst (looks)")]
+    // Level 2's crystal spikes (eye_extras 1 > eye_spikes0), animated in code
+    // by EyeBurstCrystal - purely visual, the damage is Burst()'s check.
+    [SerializeField] private Sprite burstCrystalSprite;
+    [SerializeField] private float burstCrystalScale = 0.9f;    // eye_spikes0 is 4.3 x 2.9 units at 1
+    [SerializeField] private float burstCrystalSpacing = 2.8f;  // along the floor and the platforms
+    // How long the tips show and tremble before they shoot up on the burst.
+    [SerializeField] private float burstCrystalLead = 0.6f;
+    [SerializeField] private float burstCrystalHold = 0.45f;
+    // Drawn just behind the floor/platform tiles, so they come out of them.
+    [SerializeField] private int burstCrystalOrderOffset = -2;
+    [SerializeField] private float burstCrystalSink = 0.2f;     // base this far below the surface
+    [SerializeField] private Color burstFlashColor = new Color(0.72f, 0.3f, 1f);
+    [SerializeField] private float burstFlashIntensity = 2.5f;
+    [SerializeField] private AudioClip burstSound;
+
+    [Header("Phase 2 - ascension aura")]
+    [SerializeField] private Color auraColor = new Color(0.72f, 0.3f, 1f);
+    [SerializeField] private float auraSize = 1.5f;       // aura diameter vs the Eye's sprite
+    [SerializeField] private float auraLightIntensity = 1.4f;
+    [SerializeField] private Material auraMaterial;        // Sprite-Unlit-Default, so it glows in the dark
+    [SerializeField] private AudioClip ascendSound;
 
     [Header("Sound")]
     [SerializeField] private SfxPlayer sfxPlayer;
@@ -104,6 +158,10 @@ public class EyeAI : MonoBehaviour
 
     private bool hasEnteredPhase2 = false;
     private bool phase2FloorReached = false;
+    private bool isAscended = false;
+    private EyeShieldAura shieldAura;
+    private bool sequenceRunning;
+    private readonly System.Collections.Generic.List<int> lastSafe = new System.Collections.Generic.List<int>();
     private FlyingEnemyMovement movement;
 
     // =========================
@@ -124,6 +182,7 @@ public class EyeAI : MonoBehaviour
     // waiting for it forever.
     private void Awake()
     {
+        NewGamePlus.ApplyHealth(health);
         if (health != null)
         {
             health.OnHealthChanged.AddListener(HandleHealthChanged);
@@ -257,30 +316,68 @@ public class EyeAI : MonoBehaviour
         if (portal != null)
         {
             portal.SetFloorY(arena.FloorY);
+            if (rockDamage >= 0f) portal.SetRockDamage(rockDamage);
         }
     }
 
     // EnemyHealth disables this component on death (aiComponentsToDisable),
     // but disabling a MonoBehaviour does NOT stop coroutines already running
-    // on it — Phase2CrystalRayLoop would otherwise keep spawning walls
-    // forever after the Eye is dead. Stop everything explicitly instead.
+    // on it — the ascension / safe-platform sequence would otherwise keep
+    // going after the Eye is dead. Stop everything explicitly instead.
     private void HandleDied()
     {
         AchievementTracker.BossDefeated(AchievementTracker.Eye);
         StopAllCoroutines();
+        isAscended = false;
+        if (health != null) health.Invulnerable = false;
+        if (shieldAura != null) shieldAura.HideNow();
+        sequenceRunning = false;
+        StopAllGlows();
     }
 
     // Fires on every hit (EnemyHealth.OnHealthChanged), not just the one that
     // crosses the threshold — hasEnteredPhase2 keeps this a one-shot switch.
     private void HandleHealthChanged(float currentHealth, float maxHealth)
     {
+        if (NewGamePlus.IsActive) CheckFrenzy(currentHealth, maxHealth);
+
         if (hasEnteredPhase2) return;
         if (currentState != EyeState.Phase1) return;
         if (currentHealth > maxHealth * phase2HealthThreshold) return;
 
         hasEnteredPhase2 = true;
+        // Phase 1's frenzy ends with it; phase 2 has its own, further down.
+        if (!phase2Frenzy && health != null) health.EndFrenzy();
         currentState = EyeState.TransitioningToPhase2;
         StartCoroutine(Phase2TransitionSequence());
+    }
+
+    // New Game+: frenzy halfway through each phase.
+    private void CheckFrenzy(float currentHealth, float maxHealth)
+    {
+        if (currentHealth <= 0f || maxHealth <= 0f) return;
+        float ratio = currentHealth / maxHealth;
+
+        float phase1At = 1f - (1f - phase2HealthThreshold) * frenzyPhaseFraction;
+        if (!phase1Frenzy && ratio <= phase1At)
+        {
+            phase1Frenzy = true;
+            if (health != null) health.StartFrenzy();
+            wanderSpeed = frenzyWanderSpeed;
+            minWanderPause = frenzyMinWanderPause;
+            maxWanderPause = frenzyMaxWanderPause;
+            rockDamage = frenzyRockDamage;
+        }
+
+        float phase2At = phase2HealthThreshold * (1f - frenzyPhaseFraction);
+        if (!phase2Frenzy && ratio <= phase2At)
+        {
+            phase2Frenzy = true;
+            if (health != null) health.StartFrenzy();
+            phase2WanderSpeed = frenzyPhase2WanderSpeed;
+            ascendEvery = frenzyAscendEvery;
+            burstDamage = frenzyBurstDamage;
+        }
     }
 
     private IEnumerator Phase2TransitionSequence()
@@ -310,7 +407,7 @@ public class EyeAI : MonoBehaviour
         }
 
         SetPhase2PlatformsActive(true);
-        StartCoroutine(Phase2CrystalRayLoop());
+        if (useAscension) StartCoroutine(Phase2AscensionLoop());
     }
 
     private void HandlePlayerReachedPhase2Floor()
@@ -325,19 +422,93 @@ public class EyeAI : MonoBehaviour
     {
         while (currentState == EyeState.Phase2)
         {
+            // The ascension moves it on its own meanwhile.
+            if (isAscended)
+            {
+                yield return new WaitForFixedUpdate();
+                continue;
+            }
+
             Vector2 target = PickPhase2WanderTarget();
 
             bool arrived = false;
-            while (currentState == EyeState.Phase2 && !arrived)
+            while (currentState == EyeState.Phase2 && !arrived && !isAscended)
             {
                 arrived = movement.MoveTowards(target, phase2WanderSpeed);
                 yield return new WaitForFixedUpdate();
             }
 
             if (currentState != EyeState.Phase2) yield break;
+            if (isAscended) continue;
 
             yield return new WaitForSeconds(Random.Range(phase2MinWanderPause, phase2MaxWanderPause));
         }
+    }
+
+    // =========================
+    // PHASE 2 - ASCENSION
+    // =========================
+
+    private IEnumerator Phase2AscensionLoop()
+    {
+        float wait = firstAscendDelay;
+
+        while (currentState == EyeState.Phase2)
+        {
+            yield return new WaitForSeconds(wait);
+            if (currentState != EyeState.Phase2) yield break;
+
+            yield return StartCoroutine(Ascension());
+            wait = ascendEvery;
+        }
+    }
+
+    private IEnumerator Ascension()
+    {
+        isAscended = true;
+        if (health != null) health.Invulnerable = true;
+        SetShield(true);
+        sfxPlayer?.Play(ascendSound);
+
+        float hoverY = arena.Phase2CeilingY - ascendHeightBelowCeiling;
+        float leftX = arena.Phase2LeftBoundX + phase2WanderMarginX;
+        float rightX = arena.Phase2RightBoundX - phase2WanderMarginX;
+
+        // Straight up first.
+        Vector2 top = new Vector2(Mathf.Clamp(transform.position.x, leftX, rightX), hoverY);
+        while (currentState == EyeState.Phase2 && !movement.MoveTowards(top, ascendSpeed))
+        {
+            yield return new WaitForFixedUpdate();
+        }
+
+        // Hovers side to side along the top for as long as the safe-platform
+        // sequence runs.
+        StartCoroutine(SafePlatformSequence());
+        bool goingRight = Random.value < 0.5f;
+        while (currentState == EyeState.Phase2 && sequenceRunning)
+        {
+            Vector2 side = new Vector2(goingRight ? rightX : leftX, hoverY);
+            if (movement.MoveTowards(side, ascendDriftSpeed)) goingRight = !goingRight;
+            yield return new WaitForFixedUpdate();
+        }
+
+        // Back within reach: the normal wander picks it up from here.
+        isAscended = false;
+        if (health != null) health.Invulnerable = false;
+        SetShield(false);
+    }
+
+    private void SetShield(bool on)
+    {
+        if (shieldAura == null && on && visualsRenderer != null)
+        {
+            shieldAura = gameObject.AddComponent<EyeShieldAura>();
+            shieldAura.Init(visualsRenderer, auraMaterial, auraColor, auraSize, auraLightIntensity);
+        }
+
+        if (shieldAura == null) return;
+        if (on) shieldAura.Show();
+        else shieldAura.Hide();
     }
 
     private Vector2 PickPhase2WanderTarget()
@@ -366,78 +537,191 @@ public class EyeAI : MonoBehaviour
         }
     }
 
-    // Repeats for as long as Phase2 stays current, same "state check ends the
-    // loop" idea as Phase1Loop.
-    private IEnumerator Phase2CrystalRayLoop()
+    // =========================
+    // PHASE 2 - SAFE PLATFORMS
+    // =========================
+
+    private IEnumerator SafePlatformSequence()
     {
-        while (currentState == EyeState.Phase2)
+        sequenceRunning = true;
+
+        int count = safePlatforms != null ? safePlatforms.Length : 0;
+        int perRound = Mathf.Clamp(safePerRound, 1, Mathf.Max(1, count - 1));
+
+        for (int round = 0; round < roundsPerAscension && count > 1; round++)
         {
-            yield return new WaitForSeconds(rayInterval);
+            if (currentState != EyeState.Phase2) break;
 
-            if (currentState != EyeState.Phase2) yield break;
+            System.Collections.Generic.List<int> safe = PickSafePlatforms(count, perRound);
+            foreach (int i in safe)
+            {
+                if (safePlatforms[i] != null) safePlatforms[i].StartGlow(safeGlowColor, safeGlowLight, safeGlowRadius);
+            }
 
-            SpawnCrystalWall();
+            float warning = round == 0 ? firstWarningTime : laterWarningTime;
+            float spikesAt = Mathf.Max(0f, warning - burstCrystalLead);
+            yield return new WaitForSeconds(spikesAt);
+            if (currentState != EyeState.Phase2) { StopAllGlows(); break; }
+
+            SpawnBurstCrystals(safe, warning - spikesAt);
+            yield return new WaitForSeconds(warning - spikesAt);
+            if (currentState != EyeState.Phase2) { StopAllGlows(); break; }
+
+            Burst(safe);
+            StopAllGlows();
+
+            if (round < roundsPerAscension - 1) yield return new WaitForSeconds(pauseBetweenRounds);
+        }
+
+        sequenceRunning = false;
+    }
+
+    // perRound random platforms - fully random, only never the exact same
+    // set twice in a row (so every round asks for a move).
+    private System.Collections.Generic.List<int> PickSafePlatforms(int count, int perRound)
+    {
+        System.Collections.Generic.List<int> picked = new System.Collections.Generic.List<int>();
+        for (int attempt = 0; attempt < 20; attempt++)
+        {
+            picked.Clear();
+            System.Collections.Generic.List<int> pool = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < count; i++) pool.Add(i);
+            for (int n = 0; n < perRound; n++)
+            {
+                int k = Random.Range(0, pool.Count);
+                picked.Add(pool[k]);
+                pool.RemoveAt(k);
+            }
+            picked.Sort();
+
+            bool same = picked.Count == lastSafe.Count;
+            for (int i = 0; same && i < picked.Count; i++) same = picked[i] == lastSafe[i];
+            if (!same) break;
+        }
+
+        lastSafe.Clear();
+        lastSafe.AddRange(picked);
+        return picked;
+    }
+
+    private void StopAllGlows()
+    {
+        if (safePlatforms == null) return;
+        foreach (EyeSafePlatform platform in safePlatforms)
+        {
+            if (platform != null) platform.StopGlow();
         }
     }
 
-    // Alternates at random between a wall of horizontal segments (blocks
-    // every height, gap is a height the player reaches via the platforms)
-    // and a wall of vertical segments (blocks every X position, gap is a
-    // spot to run to) — never both axes on the same wall, and which spawn
-    // point is left as the gap is picked fresh each time, so the safe spot
-    // is never in a predictable place.
-    private void SpawnCrystalWall()
+    // Purely visual: crystal clusters along the whole floor and on every
+    // platform that isn't safe this round. Under a safe platform the floor
+    // ones are kept short enough not to poke through it.
+    private void SpawnBurstCrystals(System.Collections.Generic.List<int> safe, float lead)
     {
-        bool blockHeights = Random.Range(0, 2) == 0;
+        if (burstCrystalSprite == null || arena == null) return;
 
-        if (blockHeights)
+        // Same sorting layer/material as the platform tiles, just behind them.
+        Material material = null;
+        int layerId = 0, order = 0;
+        foreach (EyeSafePlatform platform in safePlatforms)
         {
-            SpawnHorizontalRowWall();
+            if (platform == null || platform.Tilemap == null) continue;
+            if (platform.Tilemap.TryGetComponent(out UnityEngine.Tilemaps.TilemapRenderer tiles))
+            {
+                material = tiles.sharedMaterial;
+                layerId = tiles.sortingLayerID;
+                order = tiles.sortingOrder + burstCrystalOrderOffset;
+            }
+            break;
         }
-        else
+
+        float spriteHeight = burstCrystalSprite.bounds.size.y;
+        float fullHeight = spriteHeight * burstCrystalScale;
+
+        for (float x = arena.Phase2LeftBoundX + burstCrystalSpacing * 0.5f; x < arena.Phase2RightBoundX; x += burstCrystalSpacing)
         {
-            SpawnVerticalColumnWall();
+            float scale = burstCrystalScale;
+            for (int i = 0; i < safePlatforms.Length; i++)
+            {
+                EyeSafePlatform platform = safePlatforms[i];
+                if (platform == null || !safe.Contains(i)) continue;
+                if (x < platform.MinX - 1f || x > platform.MaxX + 1f) continue;
+
+                float room = platform.BottomY - arena.Phase2FloorY + burstCrystalSink - 0.1f;
+                if (room < fullHeight) scale = Mathf.Min(scale, Mathf.Max(0f, room) / spriteHeight);
+            }
+
+            if (scale > 0.05f)
+            {
+                EyeBurstCrystal.Spawn(burstCrystalSprite, new Vector2(x, arena.Phase2FloorY - burstCrystalSink), scale,
+                                      lead, burstCrystalHold, material, layerId, order);
+            }
+        }
+
+        for (int i = 0; i < safePlatforms.Length; i++)
+        {
+            EyeSafePlatform platform = safePlatforms[i];
+            if (platform == null || safe.Contains(i)) continue;
+
+            float width = platform.MaxX - platform.MinX;
+            int count = Mathf.Max(1, Mathf.RoundToInt(width / burstCrystalSpacing));
+            for (int c = 0; c < count; c++)
+            {
+                float x = platform.MinX + width * (c + 0.5f) / count;
+                EyeBurstCrystal.Spawn(burstCrystalSprite, new Vector2(x, platform.SurfaceY - burstCrystalSink), burstCrystalScale,
+                                      lead, burstCrystalHold, material, layerId, order);
+            }
         }
     }
 
-    // Launches one segment from every horizontalSpawnPoint except a random
-    // gap, all sliding right until they pass the right wall.
-    private void SpawnHorizontalRowWall()
+    // The hit itself: one, only if the player is outside every safe zone.
+    private void Burst(System.Collections.Generic.List<int> safe)
     {
-        if (horizontalRayPrefab == null || arena == null) return;
-        if (horizontalSpawnPoints.Length == 0) return;
+        sfxPlayer?.Play(burstSound);
+        StartCoroutine(BurstFlash());
 
-        int gapIndex = Random.Range(0, horizontalSpawnPoints.Length);
-        Quaternion rotation = horizontalRayPrefab.transform.rotation;
+        GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
+        if (playerObject == null) return;
+        if (!playerObject.TryGetComponent(out PlayerHealth playerHealth)) return;
 
-        for (int i = 0; i < horizontalSpawnPoints.Length; i++)
+        Collider2D body = playerObject.GetComponent<Collider2D>();
+        Bounds bounds = body != null ? body.bounds : new Bounds(playerObject.transform.position, Vector3.one);
+
+        foreach (int i in safe)
         {
-            if (i == gapIndex) continue;
-            if (horizontalSpawnPoints[i] == null) continue;
-
-            GameObject rayObject = Instantiate(horizontalRayPrefab, horizontalSpawnPoints[i].position, rotation);
-            rayObject.GetComponent<EyeCrystalRay>()?.Launch(Vector2.right, raySpeed, arena.Phase2RightBoundX);
+            if (safePlatforms[i] != null && safePlatforms[i].Contains(bounds)) return;
         }
+
+        // From below, slightly to one side, so the knockback throws them up.
+        float side = Random.value < 0.5f ? -0.5f : 0.5f;
+        playerHealth.TakeDamage(burstDamage, new Vector2(bounds.center.x + side, bounds.min.y - 1f), "Boss");
     }
 
-    // Launches one segment from every verticalSpawnPoint except a random
-    // gap, all sliding up until they pass the ceiling.
-    private void SpawnVerticalColumnWall()
+    // A purple flash over the whole room as the crystals erupt.
+    private IEnumerator BurstFlash()
     {
-        if (verticalRayPrefab == null || arena == null) return;
-        if (verticalSpawnPoints.Length == 0) return;
+        if (arena == null) yield break;
 
-        int gapIndex = Random.Range(0, verticalSpawnPoints.Length);
-        Quaternion rotation = verticalRayPrefab.transform.rotation;
+        GameObject flashObject = new GameObject("CrystalBurstFlash");
+        flashObject.transform.position = new Vector3(
+            (arena.Phase2LeftBoundX + arena.Phase2RightBoundX) * 0.5f,
+            (arena.Phase2FloorY + arena.Phase2CeilingY) * 0.5f, 0f);
 
-        for (int i = 0; i < verticalSpawnPoints.Length; i++)
+        UnityEngine.Rendering.Universal.Light2D flash = flashObject.AddComponent<UnityEngine.Rendering.Universal.Light2D>();
+        flash.lightType = UnityEngine.Rendering.Universal.Light2D.LightType.Point;
+        flash.color = burstFlashColor;
+        flash.pointLightInnerRadius = 0f;
+        flash.pointLightOuterRadius = Mathf.Max(arena.Phase2RightBoundX - arena.Phase2LeftBoundX, arena.Phase2CeilingY - arena.Phase2FloorY);
+
+        const float duration = 0.5f;
+        for (float t = 0f; t < duration; t += Time.deltaTime)
         {
-            if (i == gapIndex) continue;
-            if (verticalSpawnPoints[i] == null) continue;
-
-            GameObject rayObject = Instantiate(verticalRayPrefab, verticalSpawnPoints[i].position, rotation);
-            rayObject.GetComponent<EyeCrystalRay>()?.Launch(Vector2.up, raySpeed, arena.Phase2CeilingY);
+            float k = t / duration;
+            flash.intensity = burstFlashIntensity * (k < 0.15f ? k / 0.15f : 1f - (k - 0.15f) / 0.85f);
+            yield return null;
         }
+
+        Destroy(flashObject);
     }
 
     // Same "wait for the animator to actually reach this state, then wait its

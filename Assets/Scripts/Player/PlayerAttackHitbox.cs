@@ -89,7 +89,7 @@ public class PlayerAttackHitbox : MonoBehaviour
             EnemyHealth enemyHealth = hit.GetComponent<EnemyHealth>();
             if (enemyHealth != null)
             {
-                if (enemyHealth.IsDead) continue;
+                if (enemyHealth.IsDead || enemyHealth.Invulnerable) continue;
 
                 enemyHealth.TakeDamage(damage, attackPointPosition);
                 playerPower?.AddPower(PowerPerHit);

@@ -39,6 +39,12 @@ public class PlayerRespawnPoint : MonoBehaviour
 
     public Vector2 LastSafePosition { get; private set; }
 
+    // True from the hit that starts a bump-back until the player can move
+    // again. Hazards don't hurt during it: the fade outlasts the post-hit
+    // invulnerability, so a spike still touching the player would otherwise
+    // land extra hits before the teleport.
+    public bool IsRespawning => isRespawning;
+
     private void Awake()
     {
         playerMovement = GetComponent<PlayerMovement>();
@@ -107,9 +113,13 @@ public class PlayerRespawnPoint : MonoBehaviour
 
     // Called by SceneFader while the screen is fully black, so the jump
     // itself is never visible.
+    // A PlatformCheckpoint lit in this scene takes priority: it's a spot
+    // picked by hand, away from any spike.
     public void SnapToLastSafePosition()
     {
-        Vector2 target = LastSafePosition;
+        Vector2 target = PlatformCheckpoint.TryGetBumpBack(out Vector3 checkpoint)
+            ? (Vector2)checkpoint
+            : LastSafePosition;
         transform.position = target;
         rb.position = target;
         rb.linearVelocity = Vector2.zero;

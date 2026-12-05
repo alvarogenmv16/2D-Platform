@@ -99,3 +99,15 @@ MonoBehaviour:
     title: 'Back In The Fight!'
     description: 'Fully heal yourself for the first time.'
     icon: {fileID: -7392338933464028169, guid: f90e0f61f60a9d04d8a1163ec539f5ba, type: 3}
+  - id: RoundTwo
+    title: 'Are You Ready For Round Two?'
+    description: 'Start a new game after finishing the game.'
+    icon: {fileID: -2258100037126464850, guid: f90e0f61f60a9d04d8a1163ec539f5ba, type: 3}
+  - id: AgainstAllOdds
+    title: 'Against All Odds'
+    description: 'Finish the game in New Game+.'
+    icon: {fileID: 3144090810907951695, guid: f90e0f61f60a9d04d8a1163ec539f5ba, type: 3}
+  - id: RipAndTear
+    title: 'Rip And Tear'
+    description: 'Finish the game without saving even once.'
+    icon: {fileID: 2502227857604581184, guid: f90e0f61f60a9d04d8a1163ec539f5ba, type: 3}

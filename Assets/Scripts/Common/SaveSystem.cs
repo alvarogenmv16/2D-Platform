@@ -17,6 +17,15 @@ using UnityEngine.SceneManagement;
 //                      the player at the saved SavePoint with their progress.
 public static class SaveSystem
 {
+    // How the current run was started (main menu > New Game window).
+    //   Story       - the whole game, the usual run.
+    //   NewGamePlus - the whole game again after finishing it.
+    //   LevelSelect - a single level, for practice: it never writes the save
+    //                 file (nor the run stats), so the story save is safe.
+    public enum RunKind { Story, NewGamePlus, LevelSelect }
+
+    public static RunKind CurrentRun { get; private set; } = RunKind.Story;
+
     [Serializable]
     private class SaveData
     {
@@ -36,6 +45,8 @@ public static class SaveSystem
         public string[] progressFlags;
         // Puzzle progress inside levels (LevelState): keys, chalices, walls.
         public string[] levelState;
+        // A New Game+ run (Continue keeps it New Game+).
+        public bool newGamePlus;
     }
 
     private static string FilePath => Path.Combine(Application.persistentDataPath, "save.json");
@@ -83,6 +94,7 @@ public static class SaveSystem
         respawnScene = null;
         respawnPointId = null;
         respawnHasPosition = false;
+        CurrentRun = RunKind.Story;
         SceneManager.sceneLoaded -= OnSceneLoaded;
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
@@ -101,6 +113,7 @@ public static class SaveSystem
             collectedSouls = SoulScore.ExportCollected(),
             progressFlags = GameProgress.Export(),
             levelState = LevelState.CommitAndExport(),
+            newGamePlus = CurrentRun == RunKind.NewGamePlus,
             hasPosition = true,
             x = spawnPosition.x,
             y = spawnPosition.y,
@@ -121,11 +134,19 @@ public static class SaveSystem
         }
 
         RunStats.Save();
+        AchievementTracker.GameSaved();
+
+        // From now on, dying brings the player back to this save point.
+        PlatformCheckpoint.Clear();
 
         respawnScene = data.scene;
         respawnPointId = data.savePointId;
         respawnHasPosition = true;
         respawnPosition = spawnPosition;
+
+        // A single-level run still respawns at this lamp, but leaves the
+        // story's save file alone.
+        if (CurrentRun == RunKind.LevelSelect) return;
 
         try
         {
@@ -141,10 +162,12 @@ public static class SaveSystem
     // MAIN MENU
     // =========================
 
-    public static void NewGame(string firstScene)
+    public static void NewGame(string firstScene, RunKind kind = RunKind.Story)
     {
         ResetRun();
-        RunStats.StartNewRun();
+        CurrentRun = kind;
+        RunStats.StartNewRun(kind != RunKind.LevelSelect);
+        AchievementTracker.RunStarted(kind);
         SceneManager.LoadScene(firstScene);
     }
 
@@ -164,7 +187,9 @@ public static class SaveSystem
         if (data == null || string.IsNullOrEmpty(data.scene)) return false;
 
         ResetRun();
+        CurrentRun = data.newGamePlus ? RunKind.NewGamePlus : RunKind.Story;
         RunStats.Load();
+        AchievementTracker.RunContinued(data.newGamePlus);
         SoulScore.Import(data.souls, data.collectedSouls);
         GameProgress.Import(data.progressFlags);
         LevelState.Import(data.levelState);
@@ -199,6 +224,7 @@ public static class SaveSystem
         SoulScore.ResetAll();
         GameProgress.ResetAll();
         LevelState.Clear();
+        PlatformCheckpoint.Clear();
         pending = null;
         respawnScene = null;
         respawnPointId = null;

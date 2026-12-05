@@ -38,6 +38,9 @@ public class EnemyHealth : MonoBehaviour
     [SerializeField] private float hitSoundCooldown = 0.8f;
 
     private float currentHealth;
+    private bool started;
+    private bool hasBaseMaxHealth;
+    private float baseMaxHealth;
     private float lastHitSoundTime = float.NegativeInfinity;
     private bool isDead = false;
     private Rigidbody2D rb;
@@ -49,6 +52,7 @@ public class EnemyHealth : MonoBehaviour
     private void Start()
     {
         currentHealth = maxHealth;
+        started = true;
         rb = GetComponent<Rigidbody2D>();
         col = GetComponent<Collider2D>();
     }
@@ -62,6 +66,41 @@ public class EnemyHealth : MonoBehaviour
     // the fact (e.g. the Eye's Phase 2 UI, bound once it arrives in a scene
     // it wasn't originally part of) so it shows the real value immediately
     // instead of a stale default until the next hit lands.
+    // New Game+ (NewGamePlus.ApplyHealth): more health. Meant for Awake,
+    // before Start fills it up; later on it scales the current health too.
+    public void MultiplyMaxHealth(float multiplier)
+    {
+        if (!hasBaseMaxHealth) { baseMaxHealth = maxHealth; hasBaseMaxHealth = true; }
+        maxHealth *= multiplier;
+        if (started) currentHealth *= multiplier;
+    }
+
+    // Back to the max health it had before any MultiplyMaxHealth (the
+    // Warden's New Game+ revive). The current health is left as it is.
+    public void RestoreBaseMaxHealth()
+    {
+        if (hasBaseMaxHealth) maxHealth = baseMaxHealth;
+    }
+
+    // New Game+ frenzy, set by the boss's AI. BossHealthUI shakes the bar
+    // while it's on.
+    public bool InFrenzy { get; private set; }
+    public event System.Action<bool> OnFrenzyChanged;
+
+    public void StartFrenzy()
+    {
+        if (InFrenzy) return;
+        InFrenzy = true;
+        OnFrenzyChanged?.Invoke(true);
+    }
+
+    public void EndFrenzy()
+    {
+        if (!InFrenzy) return;
+        InFrenzy = false;
+        OnFrenzyChanged?.Invoke(false);
+    }
+
     public void RepublishHealth()
     {
         OnHealthChanged?.Invoke(currentHealth, maxHealth);
@@ -72,9 +111,14 @@ public class EnemyHealth : MonoBehaviour
     // it can't be farmed for heal power either.
     public bool IsDead => isDead;
 
+    // Set from code while an enemy is out of the fight for a moment (the
+    // Eye's ascension in Phase 2): hits are ignored, and PlayerAttackHitbox
+    // doesn't give heal power for them either.
+    public bool Invulnerable { get; set; }
+
     public void TakeDamage(float amount, Vector2 hitSourcePosition)
     {
-        if (isDead) return;
+        if (isDead || Invulnerable) return;
 
         currentHealth -= amount;
         Debug.Log($"Enemy took {amount} damage. Current health: {currentHealth}/{maxHealth}");
