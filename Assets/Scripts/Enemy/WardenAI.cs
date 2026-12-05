@@ -165,8 +165,10 @@ public class WardenAI : MonoBehaviour
     [SerializeField] private float circleGlowRadius = 2.5f;
     // After the last glow: they stop following and, after this, fire.
     [SerializeField] private float circleFirePause = 0.4f;
-    // Time between two spears firing.
-    [SerializeField] private float circleFireInterval = 0.7f;
+    // Time between two spears firing: enough to land from dodging one and
+    // get set for the next (the diagonal ones aim at where you are, so you
+    // need a moment to be on the ground and ready to move again).
+    [SerializeField] private float circleFireInterval = 1.1f;
     [SerializeField] private float circleSpearSpeed = 24f;
     // Fists-up pose held after the last spear, before going back to idle.
     [SerializeField] private float circleRecoverTime = 0.6f;
