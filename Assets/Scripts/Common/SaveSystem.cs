@@ -17,6 +17,15 @@ using UnityEngine.SceneManagement;
 //                      the player at the saved SavePoint with their progress.
 public static class SaveSystem
 {
+    // How the current run was started (main menu > New Game window).
+    //   Story       - the whole game, the usual run.
+    //   NewGamePlus - the whole game again after finishing it.
+    //   LevelSelect - a single level, for practice: it never writes the save
+    //                 file (nor the run stats), so the story save is safe.
+    public enum RunKind { Story, NewGamePlus, LevelSelect }
+
+    public static RunKind CurrentRun { get; private set; } = RunKind.Story;
+
     [Serializable]
     private class SaveData
     {
@@ -83,6 +92,7 @@ public static class SaveSystem
         respawnScene = null;
         respawnPointId = null;
         respawnHasPosition = false;
+        CurrentRun = RunKind.Story;
         SceneManager.sceneLoaded -= OnSceneLoaded;
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
@@ -131,6 +141,10 @@ public static class SaveSystem
         respawnHasPosition = true;
         respawnPosition = spawnPosition;
 
+        // A single-level run still respawns at this lamp, but leaves the
+        // story's save file alone.
+        if (CurrentRun == RunKind.LevelSelect) return;
+
         try
         {
             File.WriteAllText(FilePath, JsonUtility.ToJson(data, true));
@@ -145,11 +159,12 @@ public static class SaveSystem
     // MAIN MENU
     // =========================
 
-    public static void NewGame(string firstScene)
+    public static void NewGame(string firstScene, RunKind kind = RunKind.Story)
     {
         ResetRun();
-        RunStats.StartNewRun();
-        AchievementTracker.RunStarted(false);
+        CurrentRun = kind;
+        RunStats.StartNewRun(kind != RunKind.LevelSelect);
+        AchievementTracker.RunStarted(kind);
         SceneManager.LoadScene(firstScene);
     }
 
@@ -169,6 +184,7 @@ public static class SaveSystem
         if (data == null || string.IsNullOrEmpty(data.scene)) return false;
 
         ResetRun();
+        CurrentRun = RunKind.Story;
         RunStats.Load();
         AchievementTracker.RunContinued(false);
         SoulScore.Import(data.souls, data.collectedSouls);

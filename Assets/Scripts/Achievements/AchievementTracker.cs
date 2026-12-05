@@ -241,15 +241,18 @@ public static class AchievementTracker
     // RUNS
     // =========================
 
-    // SaveSystem.NewGame: a brand new run. Starting one after having
-    // finished the game is "Round Two".
-    public static void RunStarted(bool newGamePlus)
+    // SaveSystem.NewGame: a brand new run. Starting the whole game again
+    // (Story or New Game+) after having finished it is "Round Two". A
+    // single-level run isn't playing the game from the start: no Round Two,
+    // and no Rip And Tear from just playing Level 3.
+    public static void RunStarted(SaveSystem.RunKind kind)
     {
-        if (IsUnlocked(ThankYouForPlaying)) Unlock(RoundTwo);
+        bool wholeGame = kind != SaveSystem.RunKind.LevelSelect;
+        if (wholeGame && IsUnlocked(ThankYouForPlaying)) Unlock(RoundTwo);
 
-        runFromNewGame = true;
+        runFromNewGame = wholeGame;
         savedThisRun = false;
-        newGamePlusRun = newGamePlus;
+        newGamePlusRun = kind == SaveSystem.RunKind.NewGamePlus;
     }
 
     // SaveSystem.Continue: picks up a saved run (so it has been saved).
