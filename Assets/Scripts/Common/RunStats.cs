@@ -36,6 +36,10 @@ public static class RunStats
 
     private static Data data = new Data();
 
+    // False for a single-level run (SaveSystem.RunKind.LevelSelect): its
+    // stats are kept in memory only, so the story run's file is untouched.
+    private static bool persist = true;
+
     private static string FilePath => Path.Combine(Application.persistentDataPath, "runstats.json");
 
     // Scenes that are not gameplay: play time doesn't run there.
@@ -85,6 +89,7 @@ public static class RunStats
     private static void Init()
     {
         data = new Data();
+        persist = true;
         Application.quitting -= Save;
         Application.quitting += Save;
     }
@@ -109,15 +114,17 @@ public static class RunStats
     }
 
     // SaveSystem.NewGame.
-    public static void StartNewRun()
+    public static void StartNewRun(bool persistToFile = true)
     {
         data = new Data();
+        persist = persistToFile;
         Save();
     }
 
     // SaveSystem.Continue.
     public static void Load()
     {
+        persist = true;
         data = new Data();
         if (!File.Exists(FilePath)) return;
 
@@ -134,6 +141,7 @@ public static class RunStats
 
     public static void Save()
     {
+        if (!persist) return;
         try
         {
             File.WriteAllText(FilePath, JsonUtility.ToJson(data, true));

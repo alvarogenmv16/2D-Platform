@@ -119,6 +119,8 @@ public class WardenAI : MonoBehaviour
     [Header("Phase 2 - diagonal spears (punch variant)")]
     // Chance that a phase-2 punch is the diagonal variant instead of portals.
     [SerializeField, Range(0f, 1f)] private float diagonalPunchChance = 0.5f;
+    // New Game+ frenzy (phase 2 and 3): diagonalPunchChance becomes this.
+    [SerializeField, Range(0f, 1f)] private float frenzyDiagonalPunchChance = 0.75f;
     // Angle of the lines below the horizontal.
     [SerializeField, Range(20f, 70f)] private float diagonalAngle = 45f;
     // Horizontal gap between two lines where they meet the floor.
@@ -165,8 +167,10 @@ public class WardenAI : MonoBehaviour
     [SerializeField] private float circleGlowRadius = 2.5f;
     // After the last glow: they stop following and, after this, fire.
     [SerializeField] private float circleFirePause = 0.4f;
-    // Time between two spears firing.
-    [SerializeField] private float circleFireInterval = 0.7f;
+    // Time between two spears firing: enough to land from dodging one and
+    // get set for the next (the diagonal ones aim at where you are, so you
+    // need a moment to be on the ground and ready to move again).
+    [SerializeField] private float circleFireInterval = 1.1f;
     [SerializeField] private float circleSpearSpeed = 24f;
     // Fists-up pose held after the last spear, before going back to idle.
     [SerializeField] private float circleRecoverTime = 0.6f;
@@ -196,6 +200,7 @@ public class WardenAI : MonoBehaviour
     private void Awake()
     {
         health = GetComponent<EnemyHealth>();
+        NewGamePlus.ApplyHealth(health);
         if (health != null)
         {
             health.OnDied.AddListener(OnDied);
@@ -266,6 +271,12 @@ public class WardenAI : MonoBehaviour
     private void StartPhaseChange()
     {
         currentPhase = 2;
+        // New Game+ frenzy: from phase 2 on (phase 3 included).
+        if (NewGamePlus.IsActive)
+        {
+            diagonalPunchChance = frenzyDiagonalPunchChance;
+            if (health != null) health.StartFrenzy();
+        }
         StopAllCoroutines();
 
         // Where the helmet is right now, before the pose (and the box) changes.
@@ -766,7 +777,13 @@ public class WardenAI : MonoBehaviour
             animator.Play("WardenPunch2", 0, 0f);
         }
         if (intro != null) intro.ChangeMusic(phase2Music, 0.2f, true, phase3MusicVolume);
-        if (health != null) health.Revive(reviveRefillTime);
+        if (health != null)
+        {
+            // New Game+: only its first life has the extra health; it comes
+            // back with its usual one, so the fight doesn't drag on.
+            health.RestoreBaseMaxHealth();
+            health.Revive(reviveRefillTime);
+        }
 
         float clench = Mathf.Min(RiseClenchTime, riseTime);
         yield return new WaitForSeconds(clench);

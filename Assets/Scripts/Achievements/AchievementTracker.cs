@@ -32,6 +32,9 @@ public static class AchievementTracker
     public const string MammaMia = "MammaMia";
     public const string Over9000 = "Over9000";
     public const string BackInTheFight = "BackInTheFight";
+    public const string RoundTwo = "RoundTwo";
+    public const string AgainstAllOdds = "AgainstAllOdds";
+    public const string RipAndTear = "RipAndTear";
 
     // =========================
     // GAME DATA THE RULES DEPEND ON
@@ -75,6 +78,13 @@ public static class AchievementTracker
     private static bool damagedInFight;
     private static readonly HashSet<string> bossesThatKilledUs = new HashSet<string>();
 
+    // The run being played: started with New Game (not Continue, not a scene
+    // opened straight from the Editor), never saved since, and whether it's
+    // a New Game+ run. A run that was Continued has been saved by definition.
+    private static bool runFromNewGame;
+    private static bool savedThisRun;
+    private static bool newGamePlusRun;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Init()
     {
@@ -82,6 +92,9 @@ public static class AchievementTracker
         bossInFight = null;
         damagedInFight = false;
         bossesThatKilledUs.Clear();
+        runFromNewGame = false;
+        savedThisRun = false;
+        newGamePlusRun = false;
 
         SceneManager.sceneLoaded -= OnSceneLoaded;
         SceneManager.sceneLoaded += OnSceneLoaded;
@@ -217,7 +230,43 @@ public static class AchievementTracker
     public static void CompanionsGathered() => Unlock(GottaCatchEmAll);
 
     // WardenEscape: the ending starts.
-    public static void GameFinished() => Unlock(ThankYouForPlaying);
+    public static void GameFinished()
+    {
+        Unlock(ThankYouForPlaying);
+        if (newGamePlusRun) Unlock(AgainstAllOdds);
+        if (runFromNewGame && !savedThisRun) Unlock(RipAndTear);
+    }
+
+    // =========================
+    // RUNS
+    // =========================
+
+    // SaveSystem.NewGame: a brand new run. Starting the whole game again
+    // (Story or New Game+) after having finished it is "Round Two". A
+    // single-level run isn't playing the game from the start: no Round Two,
+    // and no Rip And Tear from just playing Level 3.
+    public static void RunStarted(SaveSystem.RunKind kind)
+    {
+        bool wholeGame = kind != SaveSystem.RunKind.LevelSelect;
+        if (wholeGame && IsUnlocked(ThankYouForPlaying)) Unlock(RoundTwo);
+
+        runFromNewGame = wholeGame;
+        savedThisRun = false;
+        newGamePlusRun = kind == SaveSystem.RunKind.NewGamePlus;
+    }
+
+    // SaveSystem.Continue: picks up a saved run (so it has been saved).
+    public static void RunContinued(bool newGamePlus)
+    {
+        runFromNewGame = false;
+        savedThisRun = true;
+        newGamePlusRun = newGamePlus;
+    }
+
+    // SaveSystem.Save: the player saved at a lamp.
+    public static void GameSaved() => savedThisRun = true;
+
+    private static bool IsUnlocked(string id) => Achievements.IsUnlocked(id);
 
     private static void Unlock(string id) => Achievements.Unlock(id);
 }

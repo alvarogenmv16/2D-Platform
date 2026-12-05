@@ -17,7 +17,13 @@ using UnityEngine;
 //   2 (2/3 -> 1/3):  bite + charge.
 //   3 (1/3 -> 0):    everything (bite + charge + leap).
 // Each phase has its own music track (BeastPhaseMusic); phase 1's starts
-// when the wake-up roar ends.
+// when the wake-up roar ends. On every phase change it stops (once its
+// current attack is over) and roars just like when it woke up (PhaseRoar),
+// then the new phase's music starts. It can't be hurt during the wake-up
+// roar nor from the hit that changes the phase until that roar ends.
+//
+// Charge telegraph: it stops turning for the last chargeTurnLockTime of the
+// wind-up, so its direction is already decided.
 //
 // Attack 1 - bite, same idea as MawAI: the bite starts the moment the
 // player is inside the mouth's hitbox (EnemyWeapon.IsPlayerInRange, the
@@ -63,7 +69,8 @@ public class BeastAI : MonoBehaviour
         LeapTracking,
         LeapLocked,
         LeapFalling,
-        LeapLanding
+        LeapLanding,
+        PhaseRoar
     }
 
     [SerializeField] private BeastState currentState = BeastState.Dormant;
@@ -99,6 +106,16 @@ public class BeastAI : MonoBehaviour
     [SerializeField] private float biteDuration = 0.75f;
     // Minimum time between the end of one bite and the start of the next.
     [SerializeField] private float biteCooldown = 1.2f;
+
+    [Header("Charge telegraph")]
+    // Last part of the wind-up with its direction already locked (no more
+    // turning to follow the player), so the player sees where it'll go.
+    [SerializeField] private float chargeTurnLockTime = 0.3f;
+
+    [Header("Phase change")]
+    // The phase roar replays BeastWake.anim from this time (already standing,
+    // before the roar frame), so it's the same roar as the wake-up one.
+    [SerializeField] private float phaseRoarFromTime = 0.35f;
 
     [Header("Charge (phase 2+)")]
     // Hitbox checked every step of the dash (the head/front of the body).
@@ -149,6 +166,15 @@ public class BeastAI : MonoBehaviour
     [SerializeField] private Color shadowColor = new Color(0.02f, 0.14f, 0.16f, 0.75f);
     [SerializeField] private Color shadowLockedColor = new Color(0.75f, 0.05f, 0.1f, 0.85f);
 
+    [Header("New Game+ frenzy")]
+    // New Game+ only: from frenzyHealthRatio of its health down, for the
+    // rest of the fight - faster chase (kept below the player's speed, 5,
+    // so it can still be outrun) and the damage of its attacks.
+    [SerializeField, Range(0.05f, 0.95f)] private float frenzyHealthRatio = 0.35f;
+    [SerializeField] private float frenzyChaseSpeed = 4f;
+    [SerializeField] private float frenzyBiteChargeDamage = 2f; // bite and charge share one weapon
+    [SerializeField] private float frenzyLeapDamage = 3f;
+
     [Header("Sound")]
     [SerializeField] private SfxPlayer sfxPlayer;
     [SerializeField] private AudioClip biteSound;   // plays on the snap frame
@@ -176,6 +202,8 @@ public class BeastAI : MonoBehaviour
     private float shadowGroundY;
     private Vector3 shadowBaseScale = Vector3.one;
     private WalkBob walkBob; // on Visuals, optional
+    private bool phaseRoarPending;
+    private bool inFrenzy;
     private float stateTimer;
     private float biteCooldownTimer;
     private float chargeCooldownTimer;
@@ -212,6 +240,7 @@ public class BeastAI : MonoBehaviour
         // component for a moment on every hit, and no phase change may be
         // missed because of that.
         health = GetComponent<EnemyHealth>();
+        NewGamePlus.ApplyHealth(health);
         if (health != null)
         {
             health.OnHealthChanged.AddListener(OnHealthChanged);
@@ -256,6 +285,7 @@ public class BeastAI : MonoBehaviour
             walkBob = visuals.GetComponent<WalkBob>();
         }
 
+
         if (player == null)
         {
             GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
@@ -298,6 +328,7 @@ public class BeastAI : MonoBehaviour
             case BeastState.LeapLocked: HandleLeapLocked(); break;
             case BeastState.LeapFalling: HandleLeapFalling(); break;
             case BeastState.LeapLanding: HandleLeapLanding(); break;
+            case BeastState.PhaseRoar: HandlePhaseRoar(); break;
         }
     }
 
@@ -311,16 +342,65 @@ public class BeastAI : MonoBehaviour
         if (current <= 0f || max <= 0f) return; // dying, not a new phase
 
         float ratio = current / max;
+        if (NewGamePlus.IsActive && !inFrenzy && ratio <= frenzyHealthRatio) EnterFrenzy();
+
         int phase = ratio > 2f / 3f ? 1 : ratio > 1f / 3f ? 2 : 3;
         if (phase <= currentPhase) return;
 
         currentPhase = phase;
+
+        // Untouchable from this hit until its phase roar ends; the roar (and
+        // the new music) waits for the current attack to finish.
+        if (health != null) health.Invulnerable = true;
+        phaseRoarPending = true;
+    }
+
+    // New Game+.
+    private void EnterFrenzy()
+    {
+        inFrenzy = true;
+        if (health != null) health.StartFrenzy();
+        chaseSpeed = frenzyChaseSpeed;
+        if (biteWeapon != null) biteWeapon.Damage = frenzyBiteChargeDamage;
+        if (chargeWeapon != null) chargeWeapon.Damage = frenzyBiteChargeDamage;
+        if (leapImpactWeapon != null) leapImpactWeapon.Damage = frenzyLeapDamage;
+    }
+
+    private void StartPhaseRoar()
+    {
+        phaseRoarPending = false;
+        stateTimer = 0f;
+        SetMoving(false);
+        UpdateFacing();
+
+        if (animator != null)
+        {
+            animator.ResetTrigger("BiteTrigger");
+            animator.ResetTrigger("ChargeTrigger");
+            animator.ResetTrigger("LeapTrigger");
+            float wakeLength = Mathf.Max(0.01f, wakeUpDuration);
+            animator.Play("BeastWake", 0, Mathf.Clamp01(phaseRoarFromTime / wakeLength));
+        }
+
+        currentState = BeastState.PhaseRoar;
+    }
+
+    private void HandlePhaseRoar()
+    {
+        movement.Stop();
+        UpdateFacing();
+        stateTimer += Time.fixedDeltaTime;
+
+        if (stateTimer < wakeUpDuration - phaseRoarFromTime) return;
+
+        if (phaseMusic != null) phaseMusic.PlayPhase(currentPhase);
+        if (health != null) health.Invulnerable = false;
+
+        // The new attacks' grace time counts from now, not from the hit.
         chargeCooldownTimer = Mathf.Max(chargeCooldownTimer, firstChargeDelay);
         if (currentPhase >= 3) leapCooldownTimer = Mathf.Max(leapCooldownTimer, firstLeapDelay);
 
-        // Before the roar ends the music isn't on yet - it starts with
-        // whatever phase it's in by then.
-        if (IsAwake && phaseMusic != null) phaseMusic.PlayPhase(currentPhase);
+        currentState = BeastState.Chasing;
     }
 
     // EnemyHealth disables this component and plays EnemyDeath (BeastDeath.anim:
@@ -364,6 +444,7 @@ public class BeastAI : MonoBehaviour
             UpdateFacing();
             stateTimer = 0f;
             if (animator != null) animator.SetBool("IsAwake", true);
+            if (health != null) health.Invulnerable = true; // not while it roars
             currentState = BeastState.WakingUp;
             AchievementTracker.BossFightStarted(AchievementTracker.Beast);
             if (OnAwakened != null) OnAwakened.Invoke();
@@ -381,6 +462,7 @@ public class BeastAI : MonoBehaviour
             // The roar is over: the fight (its music and health bar) starts.
             if (phaseMusic != null) phaseMusic.PlayPhase(currentPhase);
             ShowHealthBar();
+            if (health != null) health.Invulnerable = false;
             currentState = BeastState.Chasing;
         }
     }
@@ -388,6 +470,13 @@ public class BeastAI : MonoBehaviour
     // Never goes back to sleep: once awake, it hunts the player for good.
     private void HandleChasing()
     {
+        // A phase change waiting for its roar: now, between attacks.
+        if (phaseRoarPending)
+        {
+            StartPhaseRoar();
+            return;
+        }
+
         // Facing first: flipping Visuals moves the WeaponPivot to the other
         // side, so the hitbox check below must use the up-to-date facing.
         UpdateFacing();
@@ -485,8 +574,9 @@ public class BeastAI : MonoBehaviour
     {
         movement.Stop();
         // Keeps turning toward the player while crouched, so it always
-        // charges the way it's looking.
-        UpdateFacing();
+        // charges the way it's looking - except for the last
+        // chargeTurnLockTime, when the direction is already decided.
+        if (stateTimer < chargeWindupDuration - chargeTurnLockTime) UpdateFacing();
         stateTimer += Time.fixedDeltaTime;
 
         if (stateTimer < chargeWindupDuration) return;

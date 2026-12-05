@@ -202,6 +202,7 @@ public class RisingFlameSea : MonoBehaviour, IHazard
         else
         {
             // Not chasing: a plain hazard, same as HazardDamage.
+            if (other.TryGetComponent(out PlayerRespawnPoint respawning) && respawning.IsRespawning) return;
             bool damageApplied = playerHealth.TakeDamage(damage, hitPoint, "Flame Sea", true);
             if (damageApplied && other.TryGetComponent(out PlayerRespawnPoint safeGround))
             {

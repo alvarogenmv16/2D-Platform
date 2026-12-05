@@ -170,8 +170,7 @@ MonoBehaviour:
   health: {fileID: 8130852524224455234}
   arena: {fileID: 0}
   arenaFloor: {fileID: 0}
-  phase2SceneName: EyePhase2
-  phase2HealthBarObjectName: BossHealthBar
+  phase2FloorTrigger: {fileID: 0}
   visualsRenderer: {fileID: 472603620643250519}
   phase2HealthThreshold: 0.5
   portalPrefab: {fileID: 100000001, guid: 0cadd55702544c8cb71f0919c5e99732, type: 3}
@@ -184,6 +183,19 @@ MonoBehaviour:
   wanderMarginX: 3.5
   minHeightAboveFloor: 1.5
   maxHeightAboveFloor: 3.5
+  phase2WanderSpeed: 1.5
+  phase2MinWanderPause: 3
+  phase2MaxWanderPause: 6
+  phase2WanderMarginX: 2
+  phase2WanderMarginY: 1.5
+  phase2Platforms: []
+  horizontalRayPrefab: {fileID: 0}
+  horizontalSpawnPoints: []
+  verticalRayPrefab: {fileID: 0}
+  verticalSpawnPoints: []
+  raySpeed: 4
+  rayInterval: 5
+  auraMaterial: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
   sfxPlayer: {fileID: 0}
   summonSound: {fileID: 0}
   OnSummonComplete:
@@ -201,7 +213,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6880f022588ee7241a2fa22acbe1025f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  maxHealth: 52
+  maxHealth: 50
   animator: {fileID: 7151252942115625118}
   aiComponentsToDisable:
   - {fileID: 8133231677275394959}
@@ -221,6 +233,9 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 0
   fallGravityScale: 3
+  sfxPlayer: {fileID: 0}
+  hitSound: {fileID: 0}
+  hitSoundCooldown: 0.8
 --- !u!61 &2590638272239541266
 BoxCollider2D:
   m_ObjectHideFlags: 0

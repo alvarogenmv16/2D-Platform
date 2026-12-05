@@ -192,7 +192,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 64
   attackCooldown: 2
-  spikeSpacing: 4
+  spikeSpacing: 6
   sfxPlayer: {fileID: 5365969291035587705}
   screamSound: {fileID: 8300000, guid: 06a9c85d6a5667d44b48d3a5e354d21f, type: 3}
 --- !u!114 &7147942470349697836
