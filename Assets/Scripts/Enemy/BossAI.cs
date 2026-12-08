@@ -67,8 +67,8 @@ public class BossAI : MonoBehaviour
     // New Game+ only: from frenzyHealthRatio of its health down it switches
     // to these values for the rest of the fight.
     [SerializeField, Range(0.05f, 0.95f)] private float frenzyHealthRatio = 0.5f;
-    [SerializeField] private float frenzyFlySpeed = 9f;
-    [SerializeField] private float frenzyLandSpeed = 7f;
+    [SerializeField] private float frenzyFlySpeed = 12f;
+    [SerializeField] private float frenzyLandSpeed = 8f;
     [SerializeField] private float frenzyAttackCooldown = 1f;
     [SerializeField] private float frenzySpikeDamage = 2f;
 
