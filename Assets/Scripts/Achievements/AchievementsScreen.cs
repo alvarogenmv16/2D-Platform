@@ -5,9 +5,9 @@ using UnityEngine.UI;
 // The achievements screen (AchievementsScene): the completion bar under the
 // title and a grid with one card per achievement in Resources/Achievements
 // (6 per row, the same order as the sprite sheet).
-//   - Unlocked: its card (the entry's icon) with its description below.
-//   - Locked: a blank card with a "?" and nothing else - no picture, name
-//     or description, so it gives no clue about how to get it.
+//   - Unlocked: its card (the entry's icon) in colour, description below.
+//   - Locked: the same card in greys (Resources/UI-Grayscale.shader), with
+//     its description too, so the player knows how to unlock it.
 // Built in code from the database, so adding an achievement to the list is
 // all it takes for it to appear here.
 //
@@ -39,8 +39,21 @@ public class AchievementsScreen : MonoBehaviour
     [SerializeField] private Color lockedBorder = new Color(0.35f, 0.3f, 0.45f, 0.9f);
     [SerializeField] private Color lockedMark = new Color(0.4f, 0.36f, 0.5f);
 
+    // Brightness of a locked card's greys (1 = plain greyscale).
+    [SerializeField, Range(0.2f, 1f)] private float lockedBrightness = 0.6f;
+    [SerializeField] private Color lockedDescriptionColor = new Color(0.55f, 0.55f, 0.6f);
+
+    private Material lockedMaterial;
+
     private void Start()
     {
+        Shader grey = Resources.Load<Shader>("UI-Grayscale");
+        if (grey != null)
+        {
+            lockedMaterial = new Material(grey);
+            lockedMaterial.SetFloat("_Brightness", lockedBrightness);
+        }
+
         BuildBar();
         BuildGrid();
     }
@@ -125,10 +138,16 @@ public class AchievementsScreen : MonoBehaviour
         card.anchoredPosition = Vector2.zero;
         card.sizeDelta = cardSize;
 
-        if (isUnlocked && entry.icon != null)
+        if (entry.icon != null)
         {
             Image icon = AddImage(card.gameObject, entry.icon);
             icon.preserveAspect = true;
+            if (!isUnlocked)
+            {
+                // No shader found: at least darken it.
+                if (lockedMaterial != null) icon.material = lockedMaterial;
+                else icon.color = new Color(0.35f, 0.35f, 0.35f, 1f);
+            }
         }
         else if (isUnlocked)
         {
@@ -152,10 +171,8 @@ public class AchievementsScreen : MonoBehaviour
             Stretch(mark.rectTransform);
         }
 
-        // Description only once unlocked - a locked card gives no hints.
-        if (!isUnlocked) return;
-
-        TextMeshProUGUI description = CreateText("Description", cell, entry.description, 16f, descriptionColor);
+        // The description is how to get it: shown locked or not.
+        TextMeshProUGUI description = CreateText("Description", cell, entry.description, 16f, isUnlocked ? descriptionColor : lockedDescriptionColor);
         description.textWrappingMode = TextWrappingModes.Normal;
         description.enableAutoSizing = true;
         description.fontSizeMax = 16f;
