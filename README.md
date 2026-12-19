@@ -1,213 +1,119 @@
-# 2D Platformer — Unity Learning Project
-
-A 2D platformer developed in Unity as a hands-on learning project focused on understanding Unity, C#, game development concepts, and common gameplay systems.
-
-## 🌐 Overview
-
-This repository contains a 2D platformer built while learning how Unity and C# work together in a real game project.
-
-The project is designed as a practical learning experience rather than as a demonstration of complex architecture. Gameplay systems are developed incrementally, with an emphasis on understanding important Unity concepts, making sensible technical decisions, and keeping the codebase simple and maintainable.
-
-The game explores core platforming mechanics, player control, physics-based movement, enemy behavior, combat, camera systems, and other features commonly found in 2D games.
-
-## ⭐ Key Features
-
-* 2D platformer built with Unity
-* Player movement based on `Rigidbody2D`
-* Variable jumping and multiple-jump mechanics
-* Ground detection using physics queries and layers
-* Dash-based player movement
-* Unity's New Input System for player controls
-* Cinemachine-based camera following
-* Enemy AI based on simple state management
-* Enemy movement and attack systems separated through component composition
-* Enemy detection and attack ranges
-* Physics-based attack and hit detection
-* Gizmos for visualizing gameplay and debugging logic
-* Modular use of Unity components and child transforms
-* Code and project structure designed to support learning and future expansion
-
-## 🛠 Architecture
-
-The project follows a simple component-based approach, using Unity's `GameObject` and component system rather than introducing unnecessary architectural complexity.
-
-The main project structure is organized around the following areas:
-
-* `Assets/Scripts/Player/`: Player-related gameplay logic
-* `Assets/Scripts/Enemy/`: Enemy AI, movement, and combat logic
-* `Assets/Scripts/Input/`: Unity-generated Input System code
-* `Assets/Scenes/`: Game scenes and test environments
-* `Assets/Prefabs/`: Reusable game objects
-* `Assets/Art/`: Visual assets and artwork
-* `Docs/`: External project documentation and development notes
-
-Player and enemy behavior are separated into focused components where this provides a clear benefit. For example, enemy decision-making, movement, and attacking are treated as separate responsibilities while remaining part of the same enemy object.
-
-The project intentionally favors straightforward solutions over unnecessarily complex patterns or abstractions.
-
-## 🎮 Gameplay Systems
-
-The project explores several fundamental platforming and gameplay systems.
-
-### Player
-
-The player is controlled through Unity's New Input System and uses a `Rigidbody2D` for physics-based movement.
-
-The movement system covers concepts such as:
-
-* Horizontal movement
-* Variable jumping
-* Multiple jumps
-* Ground detection
-* Dash movement
-* Movement timing and cooldowns
-* Physics-based velocity
-* Input handling and buffering
-
-The player also uses a dedicated ground-check object to determine whether the character is standing on a valid platform.
-
-### Enemy AI
-
-Enemies use a simple internal state system to determine their behavior.
-
-The main conceptual states are:
-
-* **Idle** — The enemy is not currently engaging the player.
-* **Chasing** — The enemy detects the player and moves toward them.
-* **Attacking** — The enemy is close enough to attempt an attack.
-
-The enemy continuously evaluates its relationship with the player using configurable detection and attack ranges.
-
-This provides a simple introduction to state-based AI without requiring a large or overly abstract state-machine architecture.
-
-### Enemy Components
-
-Enemy behavior is divided into a small number of components with clear responsibilities:
-
-* `EnemyAI` decides what the enemy should do.
-* `EnemyMovement` handles physical movement.
-* `EnemyAttack` handles attack timing and attack execution.
-* `EnemyWeapon` represents the enemy's attack point and related weapon properties.
-
-This composition allows the AI to issue simple commands such as moving, stopping, or attacking while the individual components handle the details of those actions.
-
-### Combat
-
-The combat system is designed around the separation between the decision to attack and the actual attack logic.
-
-An enemy AI can request an attack, while the attack component determines whether the attack can currently be performed based on factors such as cooldowns.
-
-Attack points and attack ranges are represented through dedicated weapon objects, allowing the system to later support concepts such as hit detection, damage, hitboxes, animations, and knockback.
-
-## 🎥 Camera
-
-The project uses **Cinemachine** for camera behavior.
-
-The camera system is intended to demonstrate how gameplay objects and camera systems can be separated, while still allowing the camera to follow the player smoothly throughout a platforming environment.
-
-## 🎛 Input System
-
-Player controls use Unity's **New Input System** rather than the legacy `UnityEngine.Input` API.
-
-Input actions are organized through the Unity-generated `InputSystem_Actions` class and are accessed from C# to handle gameplay actions such as:
-
-* Movement
-* Jumping
-* Dashing
-* Attacking
-* Interaction
-* Crouching
-* Sprinting
-* Looking
-* Other player actions
-
-`InputSystem_Actions.cs` is generated by Unity and should not be edited manually.
-
-## 🧩 Unity Concepts
-
-Throughout development, the project explores important Unity and C# concepts through practical implementation.
-
-These include:
-
-* `MonoBehaviour` components
-* `Rigidbody2D`
-* Physics queries
-* `LayerMask`
-* `Transform` and child objects
-* `localPosition` and `localScale`
-* Unity's Input System
-* `Update` and `FixedUpdate`
-* Timers and cooldowns
-* Enums and state management
-* Component references
-* `GetComponent<T>()`
-* Public and private members
-* Properties
-* Component composition
-* Physics-based movement
-* Gizmos and debugging tools
-
-The goal is not to implement every concept in isolation, but to understand them through the systems that make up an actual game.
-
-## 📂 Documentation
-
-Project documentation is maintained separately from Unity's editor and stored in the repository alongside the project.
-
-The `Docs/` directory is intended for documenting:
-
-* Gameplay systems
-* Architecture and design decisions
-* Unity and C# concepts encountered during development
-* Technical explanations
-* Development notes
-* Other useful project information
-
-Markdown documentation can be edited directly in VS Code and viewed through GitHub without requiring Unity.
-
-## 💻 Development Approach
-
-Development follows an incremental and interactive learning approach.
-
-New systems are introduced one step at a time, allowing their implementation and design decisions to be understood before moving on to the next feature.
-
-The project prioritizes:
-
-* Learning through implementation
-* Clear and simple code
-* Practical Unity patterns
-* Separation of responsibilities where it provides real value
-* Avoiding unnecessary abstraction
-* Understanding important technical decisions
-* Maintaining a codebase that is easy to modify and experiment with
-
-The project is intentionally treated as a learning environment, so simplicity and understanding are preferred over applying complex architecture purely for the sake of following advanced patterns.
-
-## 🚀 Getting Started
-
-1. Clone the repository.
-2. Open the project using a compatible version of Unity.
-3. Open the project through Unity Hub.
-4. Open the relevant scene from `Assets/Scenes/`.
-5. Enter Play Mode to run the game.
-6. Open the project in VS Code to work on scripts and documentation.
-
-The exact Unity version and additional project requirements should be kept consistent with the project's Unity configuration files.
-
-## 🧪 Development Notes
-
-* Unity's New Input System is used for player input.
-* `InputSystem_Actions.cs` is generated by Unity and should not be modified manually.
-* Physics-based gameplay uses `Rigidbody2D` where appropriate.
-* Physics-related movement and gameplay operations are handled with consideration for Unity's `FixedUpdate` cycle.
-* Enemy behavior uses simple state-based decision making.
-* Enemy functionality is divided into components when the separation provides a clear benefit.
-* Visual elements can be separated from physics and gameplay objects through child transforms.
-* Gizmos are used to make gameplay ranges and other debugging information easier to understand.
-* The codebase favors simple, understandable solutions over unnecessary architectural complexity.
-
-## 💡 Contribution Guidelines
-
-* 🚀 `feat`: Add new features
-* 🐛 `bugfix`: Resolve bugs
-* ♻ `refactor`: Improve code structure without behavior changes
-* 📚 `docs`: Update documentation
+# SoulKnight
+
+A 2D action platformer made with Unity. Fight your way from a tutorial cave through three worlds and four bosses, collecting souls and upgrades, unlocking achievements, and taking on New Game+ once the story is done.
+
+## 🎮 The game
+
+**Story mode**: Tutorial → Level 1 → Level 2 → Level 3 → the Temple, with a boss closing each world:
+
+| World | Boss |
+|---|---|
+| Level 1 | **The Crimson Mourner**: flies, lands and attacks with a scythe or spikes from the floor |
+| Level 2 | **Divine Guardian**: a giant eye; in two phases, the floor crumbles away beneath you halfway through |
+| Level 3 / Temple | **Morthos**: a beast that sleeps until you get too close |
+| Temple | **Warden of Lost Souls**: the final boss, with three phases |
+
+Along the way:
+
+- **Enemies**: walkers, flyers that dive at you, relics that drop from the ceiling or fire lasers, floating skulls and hounds that charge.
+- **Puzzles** in Level 3: hidden key blocks, trapped fake keys, a flame-chalice sequence and walls that only a charging hound can break.
+- **Companions** to talk to; gathering them all grants an upgrade.
+
+## ⭐ Features
+
+**Movement and combat**
+- Run, variable-height jump, double jump and dash.
+- Sword attack forward and upward.
+- Healing: landing hits fills a power bar that can be spent to heal.
+- Look down: hold down while standing still to pan the camera.
+- Permanent damage, jump and dash upgrades.
+
+**Progression**
+- **Save points** (lamps): saving fully heals you and stores your progress (upgrades, souls, boss kills and puzzle state).
+- **Checkpoints** in long platforming sections. They are not saves: they only set where you reappear after a hazard or a death.
+- **Souls**: collectibles hidden in every world.
+
+**Extras**
+- **24 achievements**, with an on-screen pop-up, their own screen and a completion bar in the main menu.
+- **New Game+**, unlocked after finishing the story: bosses have 1.5× health and enter a faster "frenzy" mid-fight.
+- **Level select**, to replay Level 1, 2 or 3 on its own.
+- **End-of-run statistics**: play time, deaths per level, the enemy that killed you most, and more.
+
+**Quality of life**
+- Pause menu (Esc / Options).
+- Fullscreen or windowed mode, from the pause menu. The choice is remembered; Alt+Enter also works.
+- Full keyboard and gamepad support. The menus can be navigated with either, and on-screen prompts show the buttons of the device in use.
+
+## 🕹 Controls
+
+| Action | Keyboard / mouse | Gamepad |
+|---|---|---|
+| Move | WASD / arrow keys | Left stick |
+| Jump (press again in the air for a double jump) | Space | ✕ / A |
+| Attack (hold up to attack upward) | Left click / Enter | □ / X |
+| Dash | Right Shift | R1 / RB |
+| Heal | H | ○ / B |
+| Interact (save, talk, enter) | E | △ / Y |
+| Look down | Hold S / ↓ while standing still | Right stick down |
+| Pause | Esc | Options / Start |
+
+## 🚀 Getting started
+
+**Requirements**
+- Unity **6000.5.5f1** (Unity 6). Other versions may need to re-import the project.
+- Universal Render Pipeline (2D renderer), Cinemachine 3 and the Input System. All three are installed automatically from `Packages/manifest.json`.
+
+**Run it in the Editor**
+1. Clone the repository. Some audio files are stored with Git LFS, so run `git lfs install` before cloning, or `git lfs pull` afterwards.
+2. Open the project folder from Unity Hub.
+3. Open `Assets/Scenes/MainMenu.unity` and press Play.
+
+Every gameplay scene also runs on its own: open it and press Play to test it directly.
+
+**Build it**
+- The scenes and their order are already set in *File → Build Profiles* (MainMenu first).
+- A Windows build profile is included in `Assets/Settings/Build Profiles/`.
+
+**Saved data**
+- The game writes `save.json`, `runstats.json` and `achievements.json` to `Application.persistentDataPath`.
+- On Windows that is `%USERPROFILE%\AppData\LocalLow\AG Games\SoulKnight`. Delete those files to start completely fresh.
+
+**Editor tools** (Tools menu)
+- *Tools → Achievements*: unlock all achievements (in Play Mode) or reset them.
+- *Tools → New Game+*: force New Game+ on, to test a boss scene directly in NG+ difficulty.
+
+## 🛠 Project structure
+
+```
+Assets/
+├── Scenes/          MainMenu, Settings, Achievements, Tutorial, the levels and boss arenas
+├── Scripts/
+│   ├── Player/        movement, attack, health, healing power, death and respawn
+│   ├── Enemy/         every enemy and boss AI, plus the shared enemy pieces
+│   ├── Environment/   hazards, save points, checkpoints, doors, puzzles, exits
+│   ├── Collectibles/  souls
+│   ├── Companion/     NPC dialogue
+│   ├── Achievements/  achievement rules, pop-up and screen
+│   ├── Menu/          main, pause, new game and settings menus, scene fades
+│   └── Common/        save system, run progress, statistics, display settings, New Game+
+├── Prefabs/         player, enemies, bosses, save points, pickups...
+├── Animations/      one folder per character
+├── Sprites/  Tiles/  Music/
+└── Resources/       achievement list and pause menu (loaded at runtime)
+```
+
+## 🧩 How it's built
+
+- **Small components.** Each character is split into focused scripts: an AI that decides, plus movement, attack and health components that act. `EnemyHealth` is shared by every enemy and boss.
+- **State machines.** Every enemy and boss AI is an explicit state machine (for example Idle → Alert → Chasing → Attacking), driven from `FixedUpdate`.
+- **Animation-timed hits.** Damage is dealt by Animation Events on the exact frame of impact. Small "relay" components forward those events from the sprite object to the logic.
+- **Persistent player across scenes.** Every scene contains its own player and UI, so it can be tested alone. On a scene change the existing player carries over and replaces the scene's local copy, and the UI re-binds to it.
+- **Run state in static classes.** `GameProgress`, `SoulScore`, `LevelState` and `RunStats` hold the run's progress across scene loads. `SaveSystem` writes them to JSON.
+- **Input System.** All input goes through the Input System. `InputSystem_Actions.cs` is generated by Unity, so don't edit it by hand.
+
+## 💡 Commit conventions
+
+* 🚀 `feat`: new features
+* 🐛 `fix`: bug fixes
+* ♻ `refactor`: code changes without behaviour changes
+* 📚 `docs`: documentation
