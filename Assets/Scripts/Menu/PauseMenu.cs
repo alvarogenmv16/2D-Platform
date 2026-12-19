@@ -7,7 +7,8 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // Pause menu: Esc (keyboard) or Start (gamepad) freezes the game and shows
-// "Continue" / "Quit to Menu". Pressing Esc/Start again also continues.
+// "Continue" / "Screen: Fullscreen|Windowed" / "Quit to Menu". Pressing
+// Esc/Start again also continues.
 //
 // Nothing to place in the scenes: it creates itself once at startup from
 // Resources/PauseMenu.prefab (which only holds the look - font and button
@@ -218,20 +219,19 @@ public class PauseMenu : MonoBehaviour
         // Title.
         TextMeshProUGUI titleText = CreateText("Title", root.transform, title, 96f);
         titleText.fontStyle = FontStyles.Bold;
-        Place(titleText.rectTransform, new Vector2(0f, 220f), new Vector2(1200f, 150f));
+        Place(titleText.rectTransform, new Vector2(0f, 290f), new Vector2(1200f, 150f));
 
         // Buttons.
-        continueButton = CreateButton("Continue", continueLabel, new Vector2(0f, 20f), Resume);
-        Button quitButton = CreateButton("Quit", quitLabel, new Vector2(0f, -150f), QuitToMenu);
+        continueButton = CreateButton("Continue", continueLabel, new Vector2(0f, 90f), Resume);
+        // Fullscreen / windowed: DisplayModeButton does the click and keeps
+        // the label up to date, so no listener here.
+        Button displayButton = CreateButton("DisplayMode", DisplaySettings.Label, new Vector2(0f, -80f), null);
+        displayButton.GetComponentInChildren<TextMeshProUGUI>().fontSize = 36f; // longer label
+        displayButton.gameObject.AddComponent<DisplayModeButton>();
+        Button quitButton = CreateButton("Quit", quitLabel, new Vector2(0f, -250f), QuitToMenu);
 
-        // Explicit up/down navigation between the two.
-        Navigation nav = new Navigation { mode = Navigation.Mode.Explicit };
-        nav.selectOnDown = quitButton;
-        nav.selectOnUp = quitButton;
-        continueButton.navigation = nav;
-        nav.selectOnDown = continueButton;
-        nav.selectOnUp = continueButton;
-        quitButton.navigation = nav;
+        // Explicit up/down navigation, wrapping around.
+        SetVerticalNavigation(continueButton, displayButton, quitButton);
 
         root.AddComponent<MenuNavigator>().Setup(new Selectable[] { continueButton }, moveSound, moveVolume);
     }
@@ -255,12 +255,25 @@ public class PauseMenu : MonoBehaviour
         colors.pressedColor = new Color(0.6f, 0.6f, 0.6f, 1f);
         colors.fadeDuration = 0.08f;
         button.colors = colors;
-        button.onClick.AddListener(onClick);
+        if (onClick != null) button.onClick.AddListener(onClick);
 
         TextMeshProUGUI text = CreateText("Label", go.transform, label, 44f);
         Stretch(text.rectTransform);
 
         return button;
+    }
+
+    private static void SetVerticalNavigation(params Button[] buttons)
+    {
+        for (int i = 0; i < buttons.Length; i++)
+        {
+            buttons[i].navigation = new Navigation
+            {
+                mode = Navigation.Mode.Explicit,
+                selectOnUp = buttons[(i - 1 + buttons.Length) % buttons.Length],
+                selectOnDown = buttons[(i + 1) % buttons.Length],
+            };
+        }
     }
 
     private TextMeshProUGUI CreateText(string name, Transform parent, string content, float size)
