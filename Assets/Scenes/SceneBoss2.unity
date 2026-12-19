@@ -2910,7 +2910,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8130852524224455234, guid: 41f4f5157e46e304a9badf34942fa298, type: 3}
       propertyPath: maxHealth
-      value: 50
+      value: 60
       objectReference: {fileID: 0}
     - target: {fileID: 8133231677275394959, guid: 41f4f5157e46e304a9badf34942fa298, type: 3}
       propertyPath: arena

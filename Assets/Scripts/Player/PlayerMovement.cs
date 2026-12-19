@@ -358,6 +358,9 @@ public class PlayerMovement : MonoBehaviour
         animator.SetInteger("JumpCount", jumpCount);
         animator.SetFloat("VerticalVelocity", rb.linearVelocity.y);
         animator.SetBool("IsDashing", isDashing);
+        // Real horizontal speed, not input: pushing against a wall stays
+        // in Idle instead of walking on the spot (Idle <-> Walk at 0.1).
+        animator.SetFloat("Speed", Mathf.Abs(rb.linearVelocity.x));
     }
 
     // Plays a sound whenever the player physically bumps into a vertical
