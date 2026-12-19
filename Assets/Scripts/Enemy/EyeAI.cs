@@ -83,7 +83,10 @@ public class EyeAI : MonoBehaviour
     // Up there it runs the safe-platform sequence (below), then comes back
     // down and can be hit again.
     [SerializeField] private bool useAscension = true;
-    [SerializeField] private float firstAscendDelay = 10f; // from the start of Phase 2
+    // From the moment the player lands on the Phase 2 floor: 0 = the first
+    // attack starts right away (its first round's longer warning gives
+    // time to react).
+    [SerializeField] private float firstAscendDelay = 0f;
     [SerializeField] private float ascendEvery = 10f;      // from the end of one ascension to the next
     [SerializeField] private float ascendSpeed = 6f;
     // Where it hovers: this far below Phase2CeilingY, drifting side to side.
